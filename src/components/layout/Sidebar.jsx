@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import {
   LayoutDashboard, Users, Armchair, Utensils, FolderTree, ClipboardList,
-  BarChart3, LogOut, X, ChevronRight, ShieldCheck, ShoppingCart,
+  BarChart3, LogOut, X, ChevronRight, ShieldCheck, ShoppingCart, ChefHat,
 } from "lucide-react"
 import { useAuth } from "../../hooks/useAuth"
 import logoEspetaria from "../../assets/espetariabar.png"
@@ -16,6 +16,7 @@ const grupos = [
     itens: [
       { id: "comandas", nome: "Comandas e caixa", icone: ClipboardList },
       { id: "venda_avulsa", nome: "Venda avulsa", icone: ShoppingCart },
+      { id: "kds", nome: "KDS · Produção", icone: ChefHat },
       { id: "mesas", nome: "Mesas", icone: Armchair },
     ],
   },

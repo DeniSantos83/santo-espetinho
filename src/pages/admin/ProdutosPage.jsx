@@ -14,6 +14,7 @@ import { supabase } from "../../lib/supabase"
 const FORMULARIO_INICIAL = {
   nome: "",
   categoria_id: "",
+  setor_preparo: "nenhum",
   preco: "",
   descricao: "",
   ativo: true,
@@ -100,6 +101,7 @@ export default function ProdutosPage() {
     setFormulario({
       nome: produto.nome ?? "",
       categoria_id: produto.categoria_id ?? "",
+      setor_preparo: produto.setor_preparo ?? "nenhum",
       preco: formatarValorParaCampo(produto.preco),
       descricao: produto.descricao ?? "",
       ativo: produto.ativo ?? true,
@@ -157,6 +159,7 @@ export default function ProdutosPage() {
     const dadosProduto = {
       nome,
       categoria_id: formulario.categoria_id,
+      setor_preparo: formulario.setor_preparo,
       preco,
       descricao: formulario.descricao.trim() || null,
       ativo: formulario.ativo,
@@ -624,6 +627,18 @@ function ModalProduto({
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none placeholder:text-slate-600 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="setor-preparo" className="mb-2 block text-sm font-medium text-slate-300">Destino de preparo (KDS)</label>
+            <select id="setor-preparo" name="setor_preparo" value={formulario.setor_preparo}
+              onChange={aoAtualizarCampo}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
+              <option value="nenhum">Sem preparo (bebidas/prontos)</option>
+              <option value="churrasqueira">Churrasqueira</option>
+              <option value="cozinha">Cozinha</option>
+            </select>
+            <p className="mt-1 text-xs text-slate-400">Os pedidos novos aparecerão somente no setor escolhido.</p>
           </div>
 
           <div>

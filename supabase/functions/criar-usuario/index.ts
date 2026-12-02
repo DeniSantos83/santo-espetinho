@@ -123,9 +123,9 @@ Deno.serve(async (req) => {
     )
   }
 
-  if (!["garcom", "gerente"].includes(perfil ?? "")) {
+  if (!["garcom", "gerente", "producao"].includes(perfil ?? "")) {
     return responder(
-      { erro: "O perfil deve ser garçom ou gerente." },
+      { erro: "O perfil deve ser garçom, gerente ou produção." },
       400
     )
   }

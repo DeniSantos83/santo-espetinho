@@ -285,7 +285,7 @@ export default function UsuariosPage() {
           <h2 className="mt-1 text-3xl font-bold tracking-tight text-white">Usuários</h2>
 
           <p className="mt-1 text-sm text-slate-400">
-            Gerencie administradores, gerentes e garçons.
+            Gerencie administradores, gerentes, garçons e equipe de produção.
           </p>
         </div>
 
@@ -346,6 +346,7 @@ export default function UsuariosPage() {
           <option value="admin">Administradores</option>
           <option value="gerente">Gerentes</option>
           <option value="garcom">Garçons</option>
+          <option value="producao">Produção (KDS)</option>
         </select>
       </div>
 
@@ -613,6 +614,7 @@ function ModalUsuario({
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
             >
               <option value="garcom">Garçom</option>
+              <option value="producao">Produção (KDS)</option>
               <option value="gerente">Gerente</option>
               <option value="admin">Administrador</option>
             </select>
@@ -674,6 +676,7 @@ function formatarPerfil(perfil) {
     admin: "Administrador",
     gerente: "Gerente",
     garcom: "Garçom",
+    producao: "Produção (KDS)",
   }
 
   return nomes[perfil] ?? perfil
