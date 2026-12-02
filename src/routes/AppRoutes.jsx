@@ -4,6 +4,7 @@ import LoginPage from "../pages/LoginPage"
 import DashboardAdmin from "../pages/admin/DashboardAdmin"
 import DashboardGerente from "../pages/gerente/DashboardGerente"
 import DashboardGarcom from "../pages/garcom/DashboardGarcom"
+import KDSPage from "../pages/producao/KDSPage"
 
 import { useAuth } from "../hooks/useAuth"
 
@@ -52,6 +53,7 @@ export default function AppRoutes() {
       {perfil.perfil === "garcom" && (
         <Route path="*" element={<DashboardGarcom />} />
       )}
+      {perfil.perfil === "producao" && <Route path="*" element={<KDSPage />} />}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
