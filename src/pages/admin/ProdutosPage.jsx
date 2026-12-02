@@ -14,6 +14,7 @@ import { supabase } from "../../lib/supabase"
 const FORMULARIO_INICIAL = {
   nome: "",
   categoria_id: "",
+  setor_preparo: "nenhum",
   preco: "",
   descricao: "",
   ativo: true,
@@ -100,6 +101,7 @@ export default function ProdutosPage() {
     setFormulario({
       nome: produto.nome ?? "",
       categoria_id: produto.categoria_id ?? "",
+      setor_preparo: produto.setor_preparo ?? "nenhum",
       preco: formatarValorParaCampo(produto.preco),
       descricao: produto.descricao ?? "",
       ativo: produto.ativo ?? true,
@@ -157,6 +159,7 @@ export default function ProdutosPage() {
     const dadosProduto = {
       nome,
       categoria_id: formulario.categoria_id,
+      setor_preparo: formulario.setor_preparo,
       preco,
       descricao: formulario.descricao.trim() || null,
       ativo: formulario.ativo,
