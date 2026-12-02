@@ -12,6 +12,8 @@ const meios = [
 
 export default function VendaAvulsaPage() {
   const [produtos, setProdutos] = useState([])
+  const [categorias, setCategorias] = useState([])
+  const [categoriaSelecionada, setCategoriaSelecionada] = useState("todas")
   const [quantidades, setQuantidades] = useState({})
   const [busca, setBusca] = useState("")
   const [pagamento, setPagamento] = useState("pix")
@@ -23,19 +25,34 @@ export default function VendaAvulsaPage() {
   async function carregar() {
     setCarregando(true)
     setErro("")
-    const { data, error } = await supabase.from("produtos")
-      .select("id,nome,preco,ativo,disponivel")
-      .eq("ativo", true).eq("disponivel", true)
-      .order("nome", { ascending: true })
-    if (error) setErro("Não foi possível carregar os produtos.")
-    else setProdutos(data ?? [])
+    const [resultadoProdutos, resultadoCategorias] = await Promise.all([
+      supabase.from("produtos")
+        .select("id,nome,preco,ativo,disponivel,categoria_id")
+        .eq("ativo", true).eq("disponivel", true)
+        .order("nome", { ascending: true }),
+      supabase.from("categorias")
+        .select("id,nome")
+        .eq("ativa", true)
+        .order("ordem", { ascending: true })
+        .order("nome", { ascending: true }),
+    ])
+    if (resultadoProdutos.error || resultadoCategorias.error) {
+      setErro("Não foi possível carregar os produtos e categorias.")
+    } else {
+      setProdutos(resultadoProdutos.data ?? [])
+      setCategorias(resultadoCategorias.data ?? [])
+    }
     setCarregando(false)
   }
   useEffect(() => { carregar() }, [])
 
-  const lista = useMemo(() => produtos.filter(p =>
-    p.nome.toLocaleLowerCase("pt-BR").includes(busca.toLocaleLowerCase("pt-BR"))
-  ), [produtos, busca])
+  const lista = useMemo(() => produtos.filter(p => {
+    const correspondeNome = p.nome.toLocaleLowerCase("pt-BR")
+      .includes(busca.trim().toLocaleLowerCase("pt-BR"))
+    const correspondeCategoria = categoriaSelecionada === "todas"
+      || p.categoria_id === categoriaSelecionada
+    return correspondeNome && correspondeCategoria
+  }), [produtos, busca, categoriaSelecionada])
   const selecionados = useMemo(() => produtos
     .filter(p => (quantidades[p.id] ?? 0) > 0)
     .map(p => ({ ...p, quantidade: quantidades[p.id] })), [produtos, quantidades])
@@ -87,8 +104,23 @@ export default function VendaAvulsaPage() {
           <input aria-label="Buscar produto" className="min-h-12 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 text-white" placeholder="Buscar produto..." value={busca} onChange={e => setBusca(e.target.value)} />
           <button type="button" onClick={carregar} aria-label="Atualizar produtos" className="rounded-xl border border-slate-700 px-3"><RefreshCw size={19}/></button>
         </div>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrar produtos por categoria">
+          <button type="button" onClick={() => setCategoriaSelecionada("todas")}
+            aria-pressed={categoriaSelecionada === "todas"}
+            className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${categoriaSelecionada === "todas" ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
+            Todos
+          </button>
+          {categorias.map(categoria => (
+            <button key={categoria.id} type="button" onClick={() => setCategoriaSelecionada(categoria.id)}
+              aria-pressed={categoriaSelecionada === categoria.id}
+              className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${categoriaSelecionada === categoria.id ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
+              {categoria.nome}
+            </button>
+          ))}
+        </div>
+        {!carregando && <p className="text-xs text-slate-400" role="status">{lista.length} produto(s) encontrado(s)</p>}
         {carregando ? <p className="mt-5 text-slate-400">Carregando produtos...</p> :
-          lista.length === 0 ? <p className="mt-5 text-slate-400">Nenhum produto disponível.</p> :
+          lista.length === 0 ? <p className="mt-5 text-slate-400">Nenhum produto encontrado com os filtros selecionados.</p> :
           <div className="mt-4 divide-y divide-slate-800">
             {lista.map(p => <div key={p.id} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0"><p className="font-semibold">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p></div>
