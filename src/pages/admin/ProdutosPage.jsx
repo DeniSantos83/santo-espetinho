@@ -630,6 +630,18 @@ function ModalProduto({
           </div>
 
           <div>
+            <label htmlFor="setor-preparo" className="mb-2 block text-sm font-medium text-slate-300">Destino de preparo (KDS)</label>
+            <select id="setor-preparo" name="setor_preparo" value={formulario.setor_preparo}
+              onChange={aoAtualizarCampo}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white">
+              <option value="nenhum">Sem preparo (bebidas/prontos)</option>
+              <option value="churrasqueira">Churrasqueira</option>
+              <option value="cozinha">Cozinha</option>
+            </select>
+            <p className="mt-1 text-xs text-slate-400">Os pedidos novos aparecerão somente no setor escolhido.</p>
+          </div>
+
+          <div>
             <label className="mb-2 block text-sm font-medium text-slate-300">
               Descrição
             </label>
