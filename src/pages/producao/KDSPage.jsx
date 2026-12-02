@@ -21,7 +21,7 @@ export default function KDSPage() {
 
   const atualizar = useCallback(async (mostrarLoading=false) => {
     if (mostrarLoading) setCarregando(true)
-    const { data, error } = await supabase.rpc("kds_listar", { p_setor: setor })
+    const { data, error } = await supabase.rpc("kds_listar_por_comanda", { p_setor: setor })
     if (error) setErro(error.message || "Não foi possível carregar os pedidos")
     else { setPedidos(data ?? []); setErro("") }
     setCarregando(false)
@@ -34,7 +34,27 @@ export default function KDSPage() {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", aoFoco) }
   }, [atualizar])
 
-  const filtrados = useMemo(() => pedidos.filter(p => p.status === aba), [pedidos,aba])
+  const grupos = useMemo(() => {
+    const mapa = new Map()
+    for (const pedido of pedidos.filter(p => p.status === aba)) {
+      // Duas comandas diferentes podem existir na mesma mesa.
+      // Use o identificador real para não misturar clientes nem vendas de balcão.
+      const chave = pedido.comanda_id || pedido.id
+      if (!mapa.has(chave)) {
+        mapa.set(chave, {
+          chave,
+          mesa: pedido.mesa_nome,
+          cliente: pedido.cliente_nome,
+          criadoEm: pedido.criado_em,
+          itens: [],
+        })
+      }
+      const grupo = mapa.get(chave)
+      grupo.itens.push(pedido)
+      if (new Date(pedido.criado_em) < new Date(grupo.criadoEm)) grupo.criadoEm = pedido.criado_em
+    }
+    return [...mapa.values()].sort((a,b) => new Date(a.criadoEm) - new Date(b.criadoEm))
+  }, [pedidos,aba])
   async function mudarStatus(id, acao) {
     if (processando) return
     if (acao === "cancelado" && motivo.trim().length < 5) {
@@ -76,35 +96,42 @@ export default function KDSPage() {
       </nav>
       {erro && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/40 p-3 text-sm text-red-200">{erro}</div>}
       {carregando ? <p className="p-6 text-center text-slate-400">Carregando fila...</p> :
-        filtrados.length===0 ? <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 text-center text-slate-400">Nenhum pedido nesta situação.</div> :
+        grupos.length === 0 ? <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 text-center text-slate-400">Nenhum pedido nesta situação.</div> :
         <section className="space-y-3">
-          {filtrados.map(p=><article key={p.id} className="rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-lg">
-            <div className="flex items-start justify-between gap-2">
-              <div><h2 className="text-2xl font-bold">{p.mesa_nome}</h2>
-                <p className="text-sm text-slate-300">{p.cliente_nome || "Cliente não informado"}</p></div>
-              <span className="flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300"><Clock3 size={13}/>{formatarHora(p.criado_em)}</span>
-            </div>
-            <div className="my-4 border-t border-slate-700 pt-4">
-              <p className="text-xl font-bold"><span className="text-orange-400">{p.quantidade}×</span> {p.produto_nome}</p>
-              {p.observacao && <p className="mt-2 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200">Obs.: {p.observacao}</p>}
-              {p.status==="cancelado" && <p className="mt-2 text-sm text-red-300">Motivo: {p.motivo_cancelamento}</p>}
-            </div>
-            {p.status==="pendente" && (cancelando===p.id ?
-              <div className="space-y-2">
-                <label htmlFor={`motivo-${p.id}`} className="text-sm font-semibold">Motivo do cancelamento</label>
-                <textarea id={`motivo-${p.id}`} value={motivo} onChange={e=>setMotivo(e.target.value)}
-                  rows={2} maxLength={500} placeholder="Ex.: faltou ingrediente" className="w-full rounded-lg border border-slate-600 bg-slate-950 p-3 text-white"/>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={()=>{setCancelando(null);setMotivo("")}} className="min-h-12 rounded-xl border border-slate-600">Voltar</button>
-                  <button type="button" disabled={!!processando || motivo.trim().length<5}
-                    onClick={()=>mudarStatus(p.id,"cancelado")} className="min-h-12 rounded-xl bg-red-700 font-bold disabled:opacity-50">Confirmar</button>
+          {grupos.map(grupo => <article key={grupo.chave} className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-lg">
+            <header className="flex items-start justify-between gap-2 border-b border-slate-700 bg-slate-800/60 p-4">
+              <div><h2 className="text-2xl font-bold">{grupo.mesa}</h2>
+                <p className="text-sm text-slate-300">{grupo.cliente || "Cliente não informado"}</p>
+                <p className="mt-1 text-xs text-slate-400">{grupo.itens.length} {grupo.itens.length === 1 ? "item" : "itens"} neste setor</p>
+              </div>
+              <span className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300"><Clock3 size={13}/>{formatarHora(grupo.criadoEm)}</span>
+            </header>
+            <div className="divide-y divide-slate-700">
+              {grupo.itens.map(p => <div key={p.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-lg font-bold"><span className="text-orange-400">{p.quantidade}×</span> {p.produto_nome}</p>
+                  <time dateTime={p.criado_em} className="shrink-0 text-xs text-slate-400">{formatarHora(p.criado_em)}</time>
                 </div>
-              </div> :
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <button type="button" disabled={!!processando} onClick={()=>mudarStatus(p.id,"entregue")} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold disabled:opacity-50"><CheckCircle2 size={20}/> Entregue</button>
-                <button type="button" aria-label="Cancelar pedido de produção" disabled={!!processando}
-                  onClick={()=>{setCancelando(p.id);setMotivo("")}} className="flex min-h-14 items-center justify-center rounded-xl border border-red-800 px-4 text-red-300"><XCircle size={22}/></button>
+                {p.observacao && <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200">Obs.: {p.observacao}</p>}
+                {p.status === "cancelado" && <p className="text-sm text-red-300">Motivo: {p.motivo_cancelamento}</p>}
+                {p.status === "pendente" && (cancelando === p.id ?
+                  <div className="space-y-2">
+                    <label htmlFor={`motivo-${p.id}`} className="text-sm font-semibold">Motivo do cancelamento deste item</label>
+                    <textarea id={`motivo-${p.id}`} value={motivo} onChange={e=>setMotivo(e.target.value)}
+                      rows={2} maxLength={500} placeholder="Ex.: faltou ingrediente" className="w-full rounded-lg border border-slate-600 bg-slate-950 p-3 text-white"/>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={()=>{setCancelando(null);setMotivo("")}} className="min-h-12 rounded-xl border border-slate-600">Voltar</button>
+                      <button type="button" disabled={!!processando || motivo.trim().length<5}
+                        onClick={()=>mudarStatus(p.id,"cancelado")} className="min-h-12 rounded-xl bg-red-700 font-bold disabled:opacity-50">Confirmar</button>
+                    </div>
+                  </div> :
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <button type="button" disabled={!!processando} onClick={()=>mudarStatus(p.id,"entregue")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold disabled:opacity-50"><CheckCircle2 size={19}/> Entregue</button>
+                    <button type="button" aria-label={`Cancelar ${p.produto_nome}`} disabled={!!processando}
+                      onClick={()=>{setCancelando(p.id);setMotivo("")}} className="flex min-h-12 items-center justify-center rounded-xl border border-red-800 px-4 text-red-300"><XCircle size={21}/></button>
+                  </div>)}
               </div>)}
+            </div>
           </article>)}
         </section>}
       <p className="pb-6 text-center text-xs text-slate-500">Cancelar aqui registra a ocorrência na produção. Não altera automaticamente a cobrança da comanda.</p>
