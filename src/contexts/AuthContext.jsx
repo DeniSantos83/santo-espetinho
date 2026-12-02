@@ -37,7 +37,7 @@ export function AuthProvider({ children }) {
         if (!ativo || revisao !== revisaoRef.current) return
         if (error) throw error
 
-        if (!data?.ativo || !["admin", "gerente", "garcom"].includes(data.perfil)) {
+        if (!data?.ativo || !["admin", "gerente", "garcom", "producao"].includes(data.perfil)) {
           setErroPerfil("Seu usuário não possui um perfil ativo. Contate o administrador.")
         } else {
           setPerfil(data)
