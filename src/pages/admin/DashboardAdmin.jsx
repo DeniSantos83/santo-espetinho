@@ -21,6 +21,7 @@ import ComandasPage from "./ComandasPage"
 import CategoriasPage from "./CategoriasPage"
 import { supabase } from "../../lib/supabase"
 import RelatoriosPage from "../shared/RelatoriosPage"
+import VendaAvulsaPage from "../shared/VendaAvulsaPage"
 
 export default function DashboardAdmin() {
   const [paginaAtiva, setPaginaAtiva] = useState("dashboard")
@@ -34,6 +35,7 @@ export default function DashboardAdmin() {
     categorias: "Categorias",
     comandas: "Comandas",
     relatorios: "Relatórios",
+    venda_avulsa: "Venda avulsa",
   }
 
   return (
@@ -55,6 +57,7 @@ export default function DashboardAdmin() {
           {paginaAtiva === "comandas" && <ComandasPage />}
 
           {paginaAtiva === "relatorios" && <RelatoriosPage />}
+          {paginaAtiva === "venda_avulsa" && <VendaAvulsaPage />}
         </main>
       </div>
     </div>
