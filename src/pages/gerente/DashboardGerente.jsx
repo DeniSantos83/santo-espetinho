@@ -1,12 +1,14 @@
 import { useState } from "react"
-import { ClipboardList, LogOut, Package, RefreshCw, ShieldCheck } from "lucide-react"
+import { ClipboardList, LogOut, Package, RefreshCw, ShieldCheck, ShoppingCart } from "lucide-react"
 import { useAuth } from "../../hooks/useAuth"
 import ComandasPage from "../admin/ComandasPage"
+import VendaAvulsaPage from "../shared/VendaAvulsaPage"
 import DisponibilidadeProdutosPage from "./DisponibilidadeProdutosPage"
 import { supabase } from "../../lib/supabase"
 
 const secoes = [
   { id: "comandas", rotulo: "Comandas e caixa", descricao: "Atendimento, reservas e fechamento", Icone: ClipboardList },
+  { id: "venda_avulsa", rotulo: "Venda avulsa", descricao: "Balcão e pagamento imediato", Icone: ShoppingCart },
   { id: "produtos", rotulo: "Disponibilidade", descricao: "Controle do cardápio em tempo real", Icone: Package },
 ]
 
@@ -74,7 +76,7 @@ export default function DashboardGerente() {
           <p className="mt-2 text-sm text-slate-400">Acompanhe as comandas e ajuste a disponibilidade dos produtos em um só lugar.</p>
         </div>
 
-        <nav aria-label="Menu da gerência" className="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:gap-3 sm:p-2">
+        <nav aria-label="Menu da gerência" className="mb-6 grid grid-cols-2 md:grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:gap-3 sm:p-2">
           {secoes.map(({ id, rotulo, descricao, Icone }) => {
             const ativa = abaAtiva === id
             return (
@@ -98,7 +100,7 @@ export default function DashboardGerente() {
         </nav>
 
         <div id="conteudo-gerencia">
-          {abaAtiva === "comandas" ? <ComandasPage /> : <DisponibilidadeProdutosPage />}
+          {abaAtiva === "comandas" ? <ComandasPage /> : abaAtiva === "venda_avulsa" ? <VendaAvulsaPage /> : <DisponibilidadeProdutosPage />}
         </div>
       </main>
     </div>
