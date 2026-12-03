@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
   const [carregando, setCarregando] = useState(true)
   const [erroPerfil, setErroPerfil] = useState("")
   const revisaoRef = useRef(0)
+  const usuarioComPerfilRef = useRef(null)
 
   useEffect(() => {
     let ativo = true
@@ -23,6 +24,7 @@ export function AuthProvider({ children }) {
       setPerfil(null)
 
       if (!user) {
+        usuarioComPerfilRef.current = null
         setCarregando(false)
         return
       }
@@ -41,6 +43,7 @@ export function AuthProvider({ children }) {
           setErroPerfil("Seu usuário não possui um perfil ativo. Contate o administrador.")
         } else {
           setPerfil(data)
+          usuarioComPerfilRef.current = user.id
         }
       } catch (erro) {
         if (!ativo || revisao !== revisaoRef.current) return
@@ -57,7 +60,11 @@ export function AuthProvider({ children }) {
       if (event !== "INITIAL_SESSION" && event !== "SIGNED_IN" &&
           event !== "SIGNED_OUT" && event !== "USER_UPDATED") return
 
-      // Um SIGNED_IN repetido não deve interromper uma consulta de perfil em andamento.
+      // Supabase pode emitir SIGNED_IN ao voltar à aba do navegador.
+      // Não desmontar as páginas se o usuário já possui perfil carregado.
+      if (event === "SIGNED_IN" && session?.user?.id === usuarioComPerfilRef.current) return
+
+      // A sessão de outro usuário ou a inicialização exigem nova consulta.
       revisaoRef.current += 1
       const revisao = revisaoRef.current
       Promise.resolve().then(() => carregarSessao(session, revisao))
@@ -72,6 +79,7 @@ export function AuthProvider({ children }) {
 
   async function sair() {
     await supabase.auth.signOut()
+    usuarioComPerfilRef.current = null
     setUsuarioAuth(null)
     setPerfil(null)
     setErroPerfil("")

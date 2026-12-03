@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ClipboardList, LogOut, Package, RefreshCw, ShieldCheck, ShoppingCart, ChefHat } from "lucide-react"
 import { useAuth } from "../../hooks/useAuth"
+import useAbaPersistente from "../../hooks/useAbaPersistente"
 import ComandasPage from "../admin/ComandasPage"
 import VendaAvulsaPage from "../shared/VendaAvulsaPage"
 import KDSPage from "../producao/KDSPage"
@@ -15,9 +16,9 @@ const secoes = [
 ]
 
 export default function DashboardGerente() {
-  const { perfil, sair } = useAuth()
+  const { perfil, usuarioAuth, sair } = useAuth()
   const [saindo, setSaindo] = useState(false)
-  const [abaAtiva, setAbaAtiva] = useState("comandas")
+  const [abaAtiva, setAbaAtiva] = useAbaPersistente("gerente", usuarioAuth?.id, "comandas", secoes.map(s => s.id))
 
   async function encerrarSessao() {
     if (saindo) return
