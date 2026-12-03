@@ -7,6 +7,7 @@ import VendaAvulsaPage from "../shared/VendaAvulsaPage"
 import KDSPage from "../producao/KDSPage"
 import DisponibilidadeProdutosPage from "./DisponibilidadeProdutosPage"
 import { supabase } from "../../lib/supabase"
+import AlternarTema from "../../components/layout/AlternarTema"
 
 const secoes = [
   { id: "comandas", rotulo: "Comandas e caixa", descricao: "Atendimento, reservas e fechamento", Icone: ClipboardList },
@@ -54,6 +55,7 @@ export default function DashboardGerente() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <AlternarTema compacto />
             <div className="hidden text-right sm:block">
               <p className="max-w-44 truncate text-sm font-semibold text-slate-100">{perfil?.nome || "Gerente"}</p>
               <p className="text-xs text-slate-400">Gerência e caixa</p>
