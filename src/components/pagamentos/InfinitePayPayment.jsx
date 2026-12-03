@@ -73,9 +73,9 @@ export default function InfinitePayPayment({
   return <section className="mt-4 space-y-3 rounded-xl border border-violet-500/30 bg-slate-900 p-4 text-white">
     <h3 className="flex items-center gap-2 font-bold"><CreditCard size={19} className="text-violet-300"/> InfinitePay</h3>
     <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={()=>{setModalidade("checkout");setTentativa(null);setLink("");setErro("")}}
+      <button type="button" onClick={()=>{setModalidade("checkout");setTentativa(null);setLink("");setTapLink("");setStatus("");setErro("")}}
         className={`min-h-11 rounded-lg border px-2 text-sm ${modalidade==="checkout"?"border-violet-400 bg-violet-700/50":"border-slate-700"}`}>Checkout Pix/cartão</button>
-      <button type="button" disabled={!mostrarTap} onClick={()=>{setModalidade("tap");setTentativa(null);setTapLink("");setErro("")}}
+      <button type="button" disabled={!mostrarTap} onClick={()=>{setModalidade("tap");setTentativa(null);setLink("");setTapLink("");setStatus("");setErro("")}}
         className={`min-h-11 rounded-lg border px-2 text-sm disabled:opacity-50 ${modalidade==="tap"?"border-violet-400 bg-violet-700/50":"border-slate-700"}`}>InfiniteTap NFC</button>
     </div>
     {modalidade==="tap" && <>
