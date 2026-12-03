@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { ChefHat, Flame, CookingPot, RefreshCw, CheckCircle2, XCircle, LogOut, Clock3 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { useAuth } from "../../hooks/useAuth"
+import AlternarTema from "../../components/layout/AlternarTema"
 
 const formatarHora = valor => new Date(valor).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 const opcoes = [
@@ -78,6 +79,7 @@ export default function KDSPage() {
           <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold"><ChefHat size={26}/> KDS · Pedidos</h1>
           <p className="text-xs text-slate-400">{perfil?.nome || "Produção"} · Atualização automática</p></div>
         <div className="flex gap-2">
+          <AlternarTema compacto />
           <button aria-label="Atualizar fila" onClick={()=>atualizar(true)} className="rounded-xl border border-slate-700 p-3"><RefreshCw size={20}/></button>
           <button aria-label="Sair" onClick={sair} className="rounded-xl border border-slate-700 p-3"><LogOut size={20}/></button>
         </div>
