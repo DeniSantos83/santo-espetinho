@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import AlternarTema from "../components/layout/AlternarTema";
 
 import logo from "../assets/espetariabar.png";
 
@@ -51,7 +52,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#080a0e] text-white lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,540px)]">
-      <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-gradient-to-br from-[#171b23] via-[#10131a] to-[#0b0c10] p-10 lg:flex xl:p-14">
+      <aside className="login-branding relative hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-gradient-to-br from-[#171b23] via-[#10131a] to-[#0b0c10] p-10 lg:flex xl:p-14">
         <div aria-hidden="true" className="pointer-events-none absolute -left-28 top-1/4 h-80 w-80 rounded-full bg-orange-600/10 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-36 bottom-1/4 h-96 w-96 rounded-full bg-orange-600/5 blur-3xl" />
         <div className="relative">
@@ -72,7 +73,8 @@ export default function LoginPage() {
         <p className="relative text-xs text-slate-500">Nova Espetaria Bar · Sistema de gestão</p>
       </aside>
 
-      <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8 lg:px-10">
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-10 sm:px-8 lg:px-10">
+        <div className="absolute right-4 top-4 sm:right-8 sm:top-6"><AlternarTema compacto /></div>
         <div className="w-full max-w-[420px]">
           <div className="mb-8 text-center lg:hidden">
             <img src={logo} alt="Nova Espetaria Bar" className="mx-auto mb-5 h-auto w-52 max-w-full object-contain sm:w-60" />
