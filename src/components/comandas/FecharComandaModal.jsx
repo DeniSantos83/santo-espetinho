@@ -43,6 +43,7 @@ export default function FecharComandaModal({
   const [salvandoAjuste, setSalvandoAjuste] =
     useState(false)
 
+  const [aguardandoInfinitePay, setAguardandoInfinitePay] = useState(false)
   const [fechandoConta, setFechandoConta] =
     useState(false)
 
@@ -704,12 +705,13 @@ export default function FecharComandaModal({
               <div className="sticky bottom-0 z-10 border-t border-slate-700 bg-slate-950 p-4 shadow-[0_-8px_24px_rgba(0,0,0,0.25)] sm:p-5">
                 <InfinitePayPayment tipo="comanda" comandaId={comanda.id}
                   quantidadePessoas={quantidadePessoas}
+                  onPendingChange={setAguardandoInfinitePay}
                   onPaid={async()=>{if(aoFinalizar) await aoFinalizar()}} />
                 <button
                   type="button"
                   onClick={fecharConta}
                   disabled={
-                    fechandoConta ||
+                    fechandoConta || aguardandoInfinitePay ||
                     itens.length === 0
                   }
                   className="min-h-12 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-bold text-white transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
