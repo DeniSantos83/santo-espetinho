@@ -20,12 +20,16 @@ import UsuariosPage from "./UsuariosPage"
 import ComandasPage from "./ComandasPage"
 import CategoriasPage from "./CategoriasPage"
 import { supabase } from "../../lib/supabase"
+import { useAuth } from "../../hooks/useAuth"
+import useAbaPersistente from "../../hooks/useAbaPersistente"
 import RelatoriosPage from "../shared/RelatoriosPage"
 import VendaAvulsaPage from "../shared/VendaAvulsaPage"
 import KDSPage from "../producao/KDSPage"
 
 export default function DashboardAdmin() {
-  const [paginaAtiva, setPaginaAtiva] = useState("dashboard")
+  const { usuarioAuth } = useAuth()
+  const [paginaAtiva, setPaginaAtiva] = useAbaPersistente("admin", usuarioAuth?.id, "dashboard",
+    ["dashboard", "usuarios", "mesas", "produtos", "categorias", "comandas", "relatorios", "venda_avulsa", "kds"])
   const [menuAberto, setMenuAberto] = useState(false)
 
   const titulos = {
