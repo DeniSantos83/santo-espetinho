@@ -12,7 +12,7 @@ const apiUrl = "https://api.checkout.infinitepay.io"
 const url = Deno.env.get("SUPABASE_URL") ?? ""
 const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? ""
 const role = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-const handle = (Deno.env.get("INFINITEPAY_HANDLE") ?? "").replace(/^\\$/, "").trim()
+const handle = (Deno.env.get("INFINITEPAY_HANDLE") ?? "").replace(/^[$]/, "").trim()
 const key = (Deno.env.get("INFINITEPAY_API_KEY") ?? "").trim()
 const returnUrl = Deno.env.get("INFINITEPAY_RETURN_URL") ??
   "https://denisantos83.github.io/santo-espetinho/"
