@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
+import InfinitePayPayment from "../pagamentos/InfinitePayPayment"
 
 const AJUSTE_INICIAL = {
   tipo: "acrescimo",
@@ -701,6 +702,9 @@ export default function FecharComandaModal({
               </div>
 
               <div className="sticky bottom-0 z-10 border-t border-slate-700 bg-slate-950 p-4 shadow-[0_-8px_24px_rgba(0,0,0,0.25)] sm:p-5">
+                <InfinitePayPayment tipo="comanda" comandaId={comanda.id}
+                  quantidadePessoas={quantidadePessoas}
+                  onPaid={async()=>{if(aoFinalizar) await aoFinalizar()}} />
                 <button
                   type="button"
                   onClick={fecharConta}
