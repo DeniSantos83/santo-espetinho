@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Minus, Plus, RefreshCw, ShoppingCart } from "lucide-react"
 import { supabase } from "../../lib/supabase"
+import InfinitePayPayment from "../../components/pagamentos/InfinitePayPayment"
 
 const moeda = (valor) => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 const meios = [
@@ -19,6 +20,7 @@ export default function VendaAvulsaPage() {
   const [pagamento, setPagamento] = useState("pix")
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
+  const [aguardandoInfinitePay, setAguardandoInfinitePay] = useState(false)
   const [erro, setErro] = useState("")
   const [mensagem, setMensagem] = useState("")
 
@@ -67,7 +69,7 @@ export default function VendaAvulsaPage() {
 
   async function registrar(evento) {
     evento.preventDefault()
-    if (!selecionados.length || total <= 0 || salvando) return
+    if (!selecionados.length || total <= 0 || salvando || aguardandoInfinitePay) return
     if (!window.confirm(`Confirmar venda avulsa de ${moeda(total)} em ${meios.find(m => m.value === pagamento)?.label}? O pagamento já foi recebido?`)) return
     setSalvando(true)
     setErro("")
@@ -141,7 +143,13 @@ export default function VendaAvulsaPage() {
         <select id="venda-meio" value={pagamento} onChange={e=>setPagamento(e.target.value)} disabled={salvando} className="min-h-12 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-white">
           {meios.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
         </select>
-        <button type="submit" disabled={salvando || carregando || !selecionados.length || total <= 0} className="min-h-12 w-full rounded-xl bg-orange-600 px-4 font-bold text-white disabled:opacity-50">{salvando ? "Registrando..." : "Registrar venda paga"}</button>
+        {selecionados.length>0 && total>=1 && <InfinitePayPayment
+          tipo="avulsa"
+          itens={selecionados.map(p=>({produto_id:p.id,quantidade:p.quantidade}))}
+          onPendingChange={setAguardandoInfinitePay}
+          onPaid={()=>{setQuantidades({});setPagamento("pix");setMensagem("Venda InfinitePay confirmada e registrada.");}}
+        />}
+                <button type="submit" disabled={salvando || carregando || aguardandoInfinitePay || !selecionados.length || total <= 0} className="min-h-12 w-full rounded-xl bg-orange-600 px-4 font-bold text-white disabled:opacity-50">{salvando ? "Registrando..." : "Registrar venda paga"}</button>
       </form>
     </div>
   </section>
