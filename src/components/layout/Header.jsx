@@ -1,5 +1,6 @@
 import { Menu, ShieldCheck } from "lucide-react"
 import { useAuth } from "../../hooks/useAuth"
+import AlternarTema from "./AlternarTema"
 
 const subtitulos = {
   "Dashboard": "Acompanhe o movimento e os indicadores do bar",
@@ -22,6 +23,7 @@ export default function Header({ titulo, aoAbrirMenu = () => {} }) {
           <h1 className="truncate text-xl font-bold tracking-tight text-white sm:mt-1 sm:text-2xl">{titulo}</h1>
           <p className="hidden truncate text-xs text-slate-500 sm:block">{subtitulos[titulo] || "Painel de gestão"}</p>
         </div>
+        <AlternarTema compacto />
         <div className="hidden items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[.06] px-3 py-2 text-xs font-semibold text-emerald-300 md:flex"><ShieldCheck size={14}/> Ambiente administrativo</div>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-500/25 bg-orange-500/15 font-bold text-orange-300" title={perfil?.nome || "Administrador"}>
           {(perfil?.nome || "A").trim().charAt(0).toUpperCase()}
