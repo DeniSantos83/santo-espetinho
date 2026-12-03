@@ -446,7 +446,7 @@ export default function ProdutosPage() {
           </p>
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+        <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900">
           <div className="divide-y divide-slate-800">
             {produtosFiltrados.map(produto => {
               const disponivel = produto.disponivel !== false
