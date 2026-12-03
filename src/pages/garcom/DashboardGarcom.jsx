@@ -7,6 +7,7 @@ import { useAuth } from "../../hooks/useAuth"
 import useAbaPersistente from "../../hooks/useAbaPersistente"
 import InstalarAppGarcom from "../../components/garcom/InstalarAppGarcom"
 import CardapioPage from "./CardapioPage"
+import AlternarTema from "../../components/layout/AlternarTema"
 
 const abas = [
   { id: "mesas", nome: "Mesas e pedidos", nomeCurto: "Mesas", icone: ClipboardList },
@@ -81,6 +82,8 @@ export default function DashboardGarcom() {
             </div>
           </div>
 
+          <div className="flex shrink-0 items-center gap-2">
+          <AlternarTema compacto />
           <button
             type="button"
             onClick={sair}
@@ -92,6 +95,7 @@ export default function DashboardGarcom() {
             <LogOut size={18} aria-hidden="true" />
             <span className="hidden text-sm font-semibold sm:inline">{saindo ? "Saindo..." : "Sair"}</span>
           </button>
+          </div>
         </div>
       </header>
 
