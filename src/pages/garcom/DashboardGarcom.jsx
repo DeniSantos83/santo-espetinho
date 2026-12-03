@@ -3,6 +3,8 @@ import { BookOpen, ClipboardList, LogOut, UserRound } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import logoEspetaria from "../../assets/espetariabar.png"
 import ComandaPage from "./ComandaPage"
+import { useAuth } from "../../hooks/useAuth"
+import useAbaPersistente from "../../hooks/useAbaPersistente"
 import InstalarAppGarcom from "../../components/garcom/InstalarAppGarcom"
 import CardapioPage from "./CardapioPage"
 
@@ -14,7 +16,8 @@ const abas = [
 export default function DashboardGarcom() {
   const [nomeUsuario, setNomeUsuario] = useState("Garçom")
   const [saindo, setSaindo] = useState(false)
-  const [abaAtiva, setAbaAtiva] = useState("mesas")
+  const { usuarioAuth } = useAuth()
+  const [abaAtiva, setAbaAtiva] = useAbaPersistente("garcom", usuarioAuth?.id, "mesas", abas.map(a => a.id))
 
   useEffect(() => {
     let ativo = true
