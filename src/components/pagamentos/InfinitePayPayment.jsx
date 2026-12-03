@@ -4,7 +4,7 @@ import { supabase } from "../../lib/supabase"
 
 export default function InfinitePayPayment({
   tipo, comandaId=null, itens=[], quantidadePessoas=1, onPaid=()=>{},
-  mostrarTap=true,
+  mostrarTap=true, onPendingChange=()=>{},
 }) {
   const [modalidade,setModalidade] = useState("checkout")
   const [metodo,setMetodo] = useState("credito")
@@ -15,6 +15,8 @@ export default function InfinitePayPayment({
   const [status,setStatus] = useState("")
   const [erro,setErro] = useState("")
   const [carregando,setCarregando] = useState(false)
+
+  useEffect(()=>{ onPendingChange(status==="pendente") },[status,onPendingChange])
 
   useEffect(() => {
     if (!tentativa || modalidade!=="checkout" || status==="pago" || status==="revisao") return
