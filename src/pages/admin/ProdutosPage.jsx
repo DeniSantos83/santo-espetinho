@@ -5,6 +5,9 @@ import {
   Trash2,
   X,
   Power,
+  MoreVertical,
+  CheckCircle2,
+  Ban,
   RefreshCw,
   Search,
   Utensils,
@@ -33,6 +36,8 @@ export default function ProdutosPage() {
 
   const [busca, setBusca] = useState("")
   const [filtroCategoria, setFiltroCategoria] = useState("todas")
+  const [filtroSituacao, setFiltroSituacao] = useState("todos")
+  const [alterandoDisponibilidadeId, setAlterandoDisponibilidadeId] = useState(null)
   const [erro, setErro] = useState("")
   const [mensagem, setMensagem] = useState("")
 
@@ -207,19 +212,31 @@ export default function ProdutosPage() {
   }
 
   async function alternarDisponibilidade(produto) {
+    if (!produto.ativo || alterandoDisponibilidadeId) return
+
     setErro("")
     setMensagem("")
-    const { data, error } = await supabase.rpc("definir_disponibilidade_produto", {
-      p_id: produto.id,
-      p_disponivel: produto.disponivel === false,
-    })
-    if (error || data !== true) {
-      console.error("Erro ao mudar disponibilidade:", error)
-      setErro("Não foi possível alterar a disponibilidade do produto.")
-      return
+    const proximaDisponibilidade = produto.disponivel === false
+    setAlterandoDisponibilidadeId(produto.id)
+
+    try {
+      const { data, error } = await supabase.rpc("definir_disponibilidade_produto", {
+        p_id: produto.id,
+        p_disponivel: proximaDisponibilidade,
+      })
+      if (error || data !== true) throw error ?? new Error("Operação não confirmada")
+
+      // Atualiza apenas a linha modificada, sem recarregar a tabela inteira.
+      setProdutos(anteriores => anteriores.map(item =>
+        item.id === produto.id ? { ...item, disponivel: proximaDisponibilidade } : item
+      ))
+      setMensagem(`${produto.nome}: ${proximaDisponibilidade ? "disponível para pedidos" : "indisponível para novos pedidos"}.`)
+    } catch (falha) {
+      console.error("Erro ao mudar disponibilidade:", falha)
+      setErro(`Não foi possível alterar a disponibilidade de ${produto.nome}. Tente novamente.`)
+    } finally {
+      setAlterandoDisponibilidadeId(null)
     }
-    setMensagem("Disponibilidade atualizada.")
-    await carregarDados()
   }
 
   async function alternarAtivacao(produto) {
@@ -294,12 +311,19 @@ export default function ProdutosPage() {
         filtroCategoria === "todas" ||
         produto.categoria_id === filtroCategoria
 
-      return correspondeBusca && correspondeCategoria
-    })
-  }, [produtos, busca, filtroCategoria])
+      const correspondeSituacao =
+        filtroSituacao === "todos" ||
+        (filtroSituacao === "disponiveis" && produto.ativo && produto.disponivel !== false) ||
+        (filtroSituacao === "indisponiveis" && produto.ativo && produto.disponivel === false) ||
+        (filtroSituacao === "inativos" && !produto.ativo)
 
-  const quantidadeAtivos = produtos.filter((produto) => produto.ativo).length
-  const quantidadeInativos = produtos.length - quantidadeAtivos
+      return correspondeBusca && correspondeCategoria && correspondeSituacao
+    })
+  }, [produtos, busca, filtroCategoria, filtroSituacao])
+
+  const quantidadeDisponiveis = produtos.filter(produto => produto.ativo && produto.disponivel !== false).length
+  const quantidadeIndisponiveis = produtos.filter(produto => produto.ativo && produto.disponivel === false).length
+  const quantidadeInativos = produtos.filter(produto => !produto.ativo).length
 
   return (
     <section className="space-y-0 pb-8 [font-family:inherit]">
@@ -308,7 +332,7 @@ export default function ProdutosPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">Cardápio e vendas</p>
           <h2 className="mt-1 text-3xl font-bold tracking-tight text-white">Produtos</h2>
           <p className="mt-1 text-sm text-slate-400">
-            Cadastre espetinhos, bebidas, petiscos e outros itens.
+            Controle o que pode ser pedido agora. Cadastros e exclusões ficam em ações separadas.
           </p>
         </div>
 
@@ -339,12 +363,12 @@ export default function ProdutosPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <CardResumo titulo="Total de produtos" valor={produtos.length} />
-        <CardResumo titulo="Produtos ativos" valor={quantidadeAtivos} />
-        <CardResumo titulo="Produtos inativos" valor={quantidadeInativos} />
+        <CardResumo titulo="Disponíveis para pedido" valor={quantidadeDisponiveis} destaque="text-emerald-300" />
+        <CardResumo titulo="Indisponíveis temporariamente" valor={quantidadeIndisponiveis} destaque="text-amber-300" />
+        <CardResumo titulo="Cadastros desativados" valor={quantidadeInativos} />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 md:grid-cols-[1fr_260px]">
+      <div className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 md:grid-cols-[minmax(0,1fr)_230px_220px]">
         <div className="relative">
           <Search
             size={18}
@@ -373,6 +397,18 @@ export default function ProdutosPage() {
             </option>
           ))}
         </select>
+
+        <select
+          aria-label="Filtrar por disponibilidade"
+          value={filtroSituacao}
+          onChange={(evento) => setFiltroSituacao(evento.target.value)}
+          className="min-h-12 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-orange-500"
+        >
+          <option value="todos">Todas as situações</option>
+          <option value="disponiveis">Disponíveis</option>
+          <option value="indisponiveis">Indisponíveis</option>
+          <option value="inativos">Cadastros desativados</option>
+        </select>
       </div>
 
       {erro && (
@@ -387,7 +423,10 @@ export default function ProdutosPage() {
         </div>
       )}
 
-      <p role="status" className="mt-3 text-sm text-slate-400">Exibindo {produtosFiltrados.length} de {produtos.length} produtos</p>
+      <p role="status" className="mt-3 text-sm text-slate-400">
+        Exibindo {produtosFiltrados.length} de {produtos.length} produtos
+      </p>
+      <p className="mt-1 text-xs text-slate-500">Indisponibilizar impede novos pedidos, sem excluir o cadastro ou apagar o histórico de vendas.</p>
 
       {carregando ? (
         <div className="mt-6 flex min-h-48 items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 text-slate-400">
@@ -408,88 +447,77 @@ export default function ProdutosPage() {
         </div>
       ) : (
         <div className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-          <div className="overflow-x-auto">
-            <table className="min-w-[760px] w-full text-sm">
-              <thead className="bg-slate-950/70">
-                <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
-                  <th className="px-5 py-4">Produto</th>
-                  <th className="px-5 py-4">Categoria</th>
-                  <th className="px-5 py-4">Preço</th>
-                  <th className="px-5 py-4">Situação</th>
-                  <th className="px-5 py-4 text-right">Ações</th>
-                </tr>
-              </thead>
+          <div className="divide-y divide-slate-800">
+            {produtosFiltrados.map(produto => {
+              const disponivel = produto.disponivel !== false
+              const alterando = alterandoDisponibilidadeId === produto.id
+              return (
+                <div key={produto.id} className="grid gap-3 px-4 py-4 transition-colors hover:bg-slate-800/40 md:grid-cols-[minmax(0,1fr)_135px_245px_170px] md:items-center md:gap-4 md:px-5">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-white">{produto.nome}</p>
+                    {produto.descricao && <p className="mt-1 text-xs text-slate-400">{produto.descricao}</p>}
+                    <p className="mt-1 text-xs text-slate-500">{produto.categorias?.nome ?? "Sem categoria"}</p>
+                  </div>
 
-              <tbody className="divide-y divide-slate-800">
-                {produtosFiltrados.map((produto) => (
-                  <tr key={produto.id} className="transition-colors hover:bg-slate-800/50">
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-white">{produto.nome}</p>
+                  <strong className="text-emerald-300">{formatarMoeda(produto.preco)}</strong>
 
-                      {produto.descricao && (
-                        <p className="mt-1 max-w-md text-sm text-slate-400">
-                          {produto.descricao}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-300">
-                      {produto.categorias?.nome ?? "Sem categoria"}
-                    </td>
-
-                    <td className="px-5 py-4 font-semibold text-emerald-300">
-                      {formatarMoeda(produto.preco)}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                          produto.ativo
-                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                            : "border-slate-600 bg-slate-800 text-slate-400"
-                        }`}
-                      >
-                        {produto.ativo ? "Ativo" : "Inativo"}
-                      </span>
-                      {produto.ativo && (
-                        <button type="button" onClick={() => alternarDisponibilidade(produto)}
-                          className={`mt-2 block rounded-lg border px-2 py-1 text-xs font-semibold ${produto.disponivel === false
-                            ? "border-amber-500/50 text-amber-300"
-                            : "border-emerald-500/40 text-emerald-300"}`}>
-                          {produto.disponivel === false ? "Indisponível · Alterar" : "Disponível · Alterar"}
-                        </button>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-1">
-                        <BotaoAcao
-                          titulo="Editar"
-                          onClick={() => abrirEdicao(produto)}
-                        >
-                          <Pencil size={17} />
-                        </BotaoAcao>
-
-                        <BotaoAcao
-                          titulo={produto.ativo ? "Desativar" : "Ativar"}
-                          onClick={() => alternarAtivacao(produto)}
-                        >
-                          <Power size={17} />
-                        </BotaoAcao>
-
-                        <BotaoAcao
-                          titulo="Excluir"
-                          onClick={() => excluirProduto(produto)}
-                          perigo
-                        >
-                          <Trash2 size={17} />
-                        </BotaoAcao>
+                  <div className="min-w-0">
+                    {!produto.ativo ? (
+                      <div className="space-y-1">
+                        <span className="inline-flex rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-slate-200">Cadastro desativado</span>
+                        <p className="text-xs text-slate-500">Reative em Mais ações.</p>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    ) : (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={disponivel}
+                        aria-label={`${produto.nome}: ${disponivel ? "disponível" : "indisponível"}. Alterar disponibilidade`}
+                        onClick={() => alternarDisponibilidade(produto)}
+                        disabled={Boolean(alterandoDisponibilidadeId)}
+                        className={`flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${disponivel
+                          ? "border-emerald-600/50 bg-emerald-600/15 text-emerald-300 hover:bg-emerald-600/25"
+                          : "border-amber-500/60 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          {alterando ? <RefreshCw size={17} className="animate-spin" /> : disponivel ? <CheckCircle2 size={18} /> : <Ban size={18} />}
+                          {alterando ? "Salvando..." : disponivel ? "Disponível" : "Indisponível"}
+                        </span>
+                        <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${disponivel ? "bg-emerald-500" : "bg-slate-600"}`}>
+                          <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${disponivel ? "left-6" : "left-1"}`} />
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 md:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => abrirEdicao(produto)}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-700"
+                    >
+                      <Pencil size={16} /> Editar
+                    </button>
+                    <details className="relative group">
+                      <summary aria-label={`Mais ações para ${produto.nome}`}
+                        className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 rounded-lg border border-slate-700 px-3 text-slate-300 transition hover:bg-slate-700">
+                        <MoreVertical size={18} /><span className="text-xs">Mais</span>
+                      </summary>
+                      <div className="mt-2 flex flex-col gap-1 rounded-xl border border-slate-700 bg-slate-950 p-2 md:absolute md:right-0 md:top-full md:z-20 md:w-56 md:shadow-2xl">
+                        <button type="button" onClick={() => alternarAtivacao(produto)}
+                          className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-sm text-slate-200 hover:bg-slate-800">
+                          <Power size={16} /> {produto.ativo ? "Desativar cadastro" : "Reativar cadastro"}
+                        </button>
+                        <button type="button" onClick={() => excluirProduto(produto)}
+                          className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-sm text-red-300 hover:bg-red-500/10">
+                          <Trash2 size={16} /> Excluir cadastro
+                        </button>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}
@@ -510,29 +538,12 @@ export default function ProdutosPage() {
   )
 }
 
-function CardResumo({ titulo, valor }) {
+function CardResumo({ titulo, valor, destaque = "text-white" }) {
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-sm shadow-black/10">
       <p className="text-sm text-slate-400">{titulo}</p>
-      <p className="mt-2 text-3xl font-bold text-white">{valor}</p>
+      <p className={`mt-2 text-3xl font-bold ${destaque}`}>{valor}</p>
     </div>
-  )
-}
-
-function BotaoAcao({ titulo, onClick, perigo = false, children }) {
-  return (
-    <button
-      type="button"
-      title={titulo}
-      onClick={onClick}
-      className={`rounded-lg p-2 transition ${
-        perigo
-          ? "text-red-300 hover:bg-red-500/10"
-          : "text-slate-300 hover:bg-slate-700"
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 
