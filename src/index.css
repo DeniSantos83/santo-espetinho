@@ -156,3 +156,23 @@ html[data-tema="claro"] button[title="Ativar modo escuro"] {
   color: #1e293b;
   border-color: #cbd5e1;
 }
+
+
+/* Área institucional de login mantém contraste sobre seu gradiente escuro */
+html[data-tema="claro"] .login-branding [class~="text-white"] { color: #fff; }
+html[data-tema="claro"] .login-branding [class~="text-slate-400"] { color: #cbd5e1; }
+html[data-tema="claro"] .login-branding [class~="text-slate-500"] { color: #94a3b8; }
+
+/* Ações principais continuam com rótulos claros sobre cores fortes,
+   inclusive quando o rótulo era herdado do contêiner pai. */
+html[data-tema="claro"] :is(
+  [class~="bg-orange-600"],
+  [class~="bg-orange-500"],
+  [class~="bg-emerald-600"],
+  [class~="bg-emerald-700"],
+  [class~="bg-violet-700"],
+  [class~="bg-red-700"]
+) { color: #fff; }
+
+html[data-tema="claro"] [class~="text-violet-200"] { color: #6d28d9; }
+html[data-tema="claro"] [class~="text-amber-200"] { color: #92400e; }
