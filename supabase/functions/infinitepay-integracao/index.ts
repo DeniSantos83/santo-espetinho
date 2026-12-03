@@ -35,7 +35,7 @@ async function confirmarNotificacao(payload: Record<string,unknown>) {
   const verificado = await resposta.json()
   if (verificado.success !== true || verificado.paid !== true ||
       Number(verificado.amount) !== Number(tentativa.valor_centavos)) return {ok:false}
-  const {data,status:ignored,error} = await admin.rpc("infinitepay_confirmar",{
+  const {data,error} = await admin.rpc("infinitepay_confirmar",{
     p_id:id,p_transacao_nsu:transaction,p_invoice_slug:slug,
     p_forma:String(verificado.capture_method||"pix"),
     p_valor_centavos:Number(verificado.amount),
@@ -52,7 +52,7 @@ Deno.serve(async req => {
   try { body=await req.json() } catch {return respond({erro:"JSON inválido"},400)}
 
   // O webhook é público, mas nenhum evento fecha a conta sem payment_check.
-  if (body.acao==="webhook") {
+  if (body.acao==="webhook" || (!body.acao && body.order_nsu && body.transaction_nsu)) {
     if (!handle || !key) return respond({erro:"Integração não configurada"},503)
     try {
       const res=await confirmarNotificacao(body)
