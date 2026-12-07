@@ -65,6 +65,7 @@ export default function GerenciarComandaModal({
             preco,
             ativo,
             disponivel,
+            porcao_extra,
             escolher_ponto,
             escolher_acompanhamento,
             categoria_id,
@@ -353,7 +354,7 @@ export default function GerenciarComandaModal({
 
       const correspondeCategoria =
         categoriaSelecionada === "todas" ||
-        String(produto.categoria_id) === String(categoriaSelecionada)
+        (categoriaSelecionada === "porcoes-extras" ? produto.porcao_extra === true : !produto.porcao_extra && String(produto.categoria_id) === String(categoriaSelecionada))
 
       return correspondeBusca && correspondeCategoria
     })
@@ -362,7 +363,7 @@ export default function GerenciarComandaModal({
   const produtosPorCategoria = useMemo(() => {
     return produtosFiltrados.reduce((grupos, produto) => {
       const nomeCategoria =
-        produto.categorias?.nome ?? "Outros"
+        produto.porcao_extra ? "Porções extras" : (produto.categorias?.nome ?? "Outros")
 
       if (!grupos[nomeCategoria]) {
         grupos[nomeCategoria] = []
@@ -450,6 +451,7 @@ export default function GerenciarComandaModal({
                 Todos
               </button>
 
+              {produtos.some(p => p.porcao_extra) && <button type="button" onClick={()=>setCategoriaSelecionada("porcoes-extras")} className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${categoriaSelecionada === "porcoes-extras" ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-900 text-slate-300"}`}>Porções extras</button>}
               {categorias.map((categoria) => (
                 <button
                   key={categoria.id}
@@ -858,8 +860,8 @@ function ModalObservacao({
   const [acompanhamento, setAcompanhamento] = useState("Vinagrete + farofa")
   const nome = produto.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   const categoria = (produto.categorias?.nome || "").toLowerCase()
-  const espetinho = produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria)
-  const exigePonto = (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
+  const espetinho = !produto.porcao_extra && (produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria))
+  const exigePonto = !produto.porcao_extra && (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
   const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
 
   return (
