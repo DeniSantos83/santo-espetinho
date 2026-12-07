@@ -141,7 +141,7 @@ export default function GerenciarComandaModal({
     }
   }
 
-  async function adicionarProduto(produto, observacaoItem = null) {
+  async function adicionarProduto(produto, observacaoItem = null, quantidade = 1) {
     if (produto.disponivel === false) {
       setErro("Produto indisponível. Atualize a comanda para consultar a disponibilidade.")
       return
@@ -162,7 +162,7 @@ export default function GerenciarComandaModal({
         const { error } = await supabase
           .from("comanda_itens")
           .update({
-            quantidade: Number(itemExistente.quantidade) + 1,
+            quantidade: Number(itemExistente.quantidade) + quantidade,
           })
           .eq("id", itemExistente.id)
 
@@ -173,7 +173,7 @@ export default function GerenciarComandaModal({
           .insert({
             comanda_id: comanda.id,
             produto_id: produto.id,
-            quantidade: 1,
+            quantidade,
             preco_unitario: Number(produto.preco),
             observacao: observacaoItem?.trim() || null,
           })
@@ -185,9 +185,11 @@ export default function GerenciarComandaModal({
 
       await carregarDados()
       await atualizarComandaPai()
+      return true
     } catch (erroAdicao) {
       console.error("Erro ao adicionar produto:", erroAdicao)
       setErro("Não foi possível adicionar o produto.")
+      return false
     } finally {
       setProcessando(null)
     }
@@ -323,17 +325,13 @@ export default function GerenciarComandaModal({
     setObservacao("")
   }
 
-  async function confirmarProdutoComObservacao(evento) {
+  async function confirmarProdutoComObservacao(evento, detalhes, quantidade) {
     evento.preventDefault()
 
     if (!produtoComObservacao) return
 
-    await adicionarProduto(
-      produtoComObservacao,
-      observacao.trim() || null
-    )
-
-    fecharObservacaoProduto()
+    const sucesso = await adicionarProduto(produtoComObservacao, detalhes, quantidade)
+    if (sucesso) fecharObservacaoProduto()
   }
 
   async function atualizarComandaPai() {
@@ -523,7 +521,7 @@ export default function GerenciarComandaModal({
                               `produto-${produto.id}`
                             }
                             aoAdicionar={() =>
-                              adicionarProduto(produto)
+                              abrirObservacaoProduto(produto)
                             }
                             aoAdicionarComObservacao={() =>
                               abrirObservacaoProduto(produto)
@@ -853,20 +851,22 @@ function ModalObservacao({
   aoConfirmar,
   aoFechar,
 }) {
-  const sugestoes = [
-    "Sem cebola",
-    "Bem passado",
-    "Sem gelo",
-    "Separado",
-  ]
+  const [quantidade, setQuantidade] = useState(1)
+  const [ponto, setPonto] = useState("")
+  const [acompanhamento, setAcompanhamento] = useState("Vinagrete + farofa")
+  const nome = produto.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  const categoria = (produto.categorias?.nome || "").toLowerCase()
+  const espetinho = /espet/.test(nome + " " + categoria)
+  const exigePonto = espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome) && !/frango|porco|suino|linguica/.test(nome)
+  const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+      <div className="max-h-[90dvh] overflow-y-auto w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div>
             <h3 className="font-bold text-white">
-              Adicionar observação
+              Personalizar pedido
             </h3>
 
             <p className="mt-1 text-sm text-slate-400">
@@ -883,7 +883,26 @@ function ModalObservacao({
           </button>
         </div>
 
-        <form onSubmit={aoConfirmar} className="p-5">
+        <form onSubmit={evento => {
+          evento.preventDefault()
+          if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto)) return
+          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, observacao.trim()].filter(Boolean).join(" | ")
+          aoConfirmar(evento, detalhes || null, quantidade)
+        }} className="space-y-3 p-5">
+          <label className="block text-sm text-slate-300">Quantidade
+            <input type="number" min="1" max="99" required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
+          </label>
+          {exigePonto && <label className="block text-sm text-slate-300">Ponto da carne
+            <select required value={ponto} onChange={e=>setPonto(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+              <option value="">Selecione o ponto</option>
+              {["Mal passada","Ao ponto","Bem passada"].map(v=><option key={v}>{v}</option>)}
+            </select>
+          </label>}
+          {espetinho && <label className="block text-sm text-slate-300">Acompanhamento
+            <select value={acompanhamento} onChange={e=>setAcompanhamento(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+              {["Vinagrete + farofa","Só vinagrete","Só farofa","Cuscuz","Macaxeira","Sem acompanhamento"].map(v=><option key={v}>{v}</option>)}
+            </select>
+          </label>}
           <label className="mb-2 block text-sm font-medium text-slate-300">
             Observação do item
           </label>
@@ -906,7 +925,7 @@ function ModalObservacao({
                 key={sugestao}
                 type="button"
                 onClick={() =>
-                  aoAlterarObservacao(sugestao)
+                  aoAlterarObservacao([observacao.trim(), sugestao].filter(Boolean).join(", ").slice(0,250))
                 }
                 className="rounded-full border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-orange-500 hover:text-orange-300"
               >
