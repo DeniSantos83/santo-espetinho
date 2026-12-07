@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import {
   ChevronDown,
+  Printer,
   ArrowRightLeft,
   Minus,
   Plus,
@@ -65,6 +66,9 @@ export default function GerenciarComandaModal({
             preco,
             ativo,
             disponivel,
+            porcao_extra,
+            escolher_ponto,
+            escolher_acompanhamento,
             categoria_id,
             categorias (
               id,
@@ -94,7 +98,8 @@ export default function GerenciarComandaModal({
             criado_em,
             produtos (
               id,
-              nome
+              nome,
+              setor_preparo
             )
           `)
           .eq("comanda_id", comanda.id)
@@ -141,7 +146,7 @@ export default function GerenciarComandaModal({
     }
   }
 
-  async function adicionarProduto(produto, observacaoItem = null) {
+  async function adicionarProduto(produto, observacaoItem = null, quantidade = 1) {
     if (produto.disponivel === false) {
       setErro("Produto indisponível. Atualize a comanda para consultar a disponibilidade.")
       return
@@ -162,7 +167,7 @@ export default function GerenciarComandaModal({
         const { error } = await supabase
           .from("comanda_itens")
           .update({
-            quantidade: Number(itemExistente.quantidade) + 1,
+            quantidade: Number(itemExistente.quantidade) + quantidade,
           })
           .eq("id", itemExistente.id)
 
@@ -173,7 +178,7 @@ export default function GerenciarComandaModal({
           .insert({
             comanda_id: comanda.id,
             produto_id: produto.id,
-            quantidade: 1,
+            quantidade,
             preco_unitario: Number(produto.preco),
             observacao: observacaoItem?.trim() || null,
           })
@@ -185,9 +190,11 @@ export default function GerenciarComandaModal({
 
       await carregarDados()
       await atualizarComandaPai()
+      return true
     } catch (erroAdicao) {
       console.error("Erro ao adicionar produto:", erroAdicao)
       setErro("Não foi possível adicionar o produto.")
+      return false
     } finally {
       setProcessando(null)
     }
@@ -323,17 +330,13 @@ export default function GerenciarComandaModal({
     setObservacao("")
   }
 
-  async function confirmarProdutoComObservacao(evento) {
+  async function confirmarProdutoComObservacao(evento, detalhes, quantidade) {
     evento.preventDefault()
 
     if (!produtoComObservacao) return
 
-    await adicionarProduto(
-      produtoComObservacao,
-      observacao.trim() || null
-    )
-
-    fecharObservacaoProduto()
+    const sucesso = await adicionarProduto(produtoComObservacao, detalhes, quantidade)
+    if (sucesso) fecharObservacaoProduto()
   }
 
   async function atualizarComandaPai() {
@@ -353,7 +356,7 @@ export default function GerenciarComandaModal({
 
       const correspondeCategoria =
         categoriaSelecionada === "todas" ||
-        String(produto.categoria_id) === String(categoriaSelecionada)
+        (categoriaSelecionada === "porcoes-extras" ? produto.porcao_extra === true : !produto.porcao_extra && String(produto.categoria_id) === String(categoriaSelecionada))
 
       return correspondeBusca && correspondeCategoria
     })
@@ -362,7 +365,7 @@ export default function GerenciarComandaModal({
   const produtosPorCategoria = useMemo(() => {
     return produtosFiltrados.reduce((grupos, produto) => {
       const nomeCategoria =
-        produto.categorias?.nome ?? "Outros"
+        produto.porcao_extra ? "Porções extras" : (produto.categorias?.nome ?? "Outros")
 
       if (!grupos[nomeCategoria]) {
         grupos[nomeCategoria] = []
@@ -373,6 +376,52 @@ export default function GerenciarComandaModal({
       return grupos
     }, {})
   }, [produtosFiltrados])
+
+  function abrirPreviaImpressao(tipo) {
+    const janela = window.open("", "_blank", "width=440,height=700")
+    if (!janela) {
+      setErro("Permita pop-ups para abrir a prévia de impressão.")
+      return
+    }
+    janela.opener = null
+    const doc = janela.document
+    doc.title = "Espetaria — Prévia de impressão"
+    const style = doc.createElement("style")
+    style.textContent = "@page{size:80mm auto;margin:4mm} body{font:14px monospace;color:#111;background:white;max-width:72mm;margin:12px auto} h2,h3{text-align:center} p{white-space:pre-wrap;overflow-wrap:anywhere} section{border-bottom:1px dashed #333;padding:8px 0} button{padding:12px;width:100%;margin:8px 0}@media print{button,.aviso{display:none}}"
+    doc.head.append(style)
+    const add = (parent, tag, value) => {
+      const el = doc.createElement(tag)
+      el.textContent = value
+      parent.append(el)
+      return el
+    }
+    const aviso = add(doc.body, "p", "PRÉVIA — comanda completa. Não é envio automático de novos pedidos.")
+    aviso.className = "aviso"
+    const btn = add(doc.body, "button", "Imprimir / salvar PDF")
+    btn.onclick = () => janela.print()
+    const grupos = tipo === "conta" ? [["CONFERÊNCIA DA CONTA", itens]] : [
+      ["CHURRASQUEIRA", itens.filter(i => i.produtos?.setor_preparo === "churrasqueira")],
+      ["COZINHA", itens.filter(i => i.produtos?.setor_preparo === "cozinha")]
+    ]
+    let impressos = 0
+    for (const [titulo, grupo] of grupos) {
+      if (!grupo.length) continue
+      if (impressos++) add(doc.body, "p", "---------------- CORTE AQUI ----------------")
+      const sec = doc.createElement("section")
+      doc.body.append(sec)
+      add(sec, "h3", "NOVA ESPETARIA BAR")
+      add(sec, "h2", titulo)
+      add(sec, "p", "PRÉVIA / CONFERÊNCIA")
+      add(sec, "p", String(nomeMesa ?? "Comanda") + "\n" + (comanda.cliente || "") + "\n" + new Date().toLocaleString("pt-BR"))
+      for (const item of grupo) {
+        add(sec, "p", item.quantidade + "x " + (item.produtos?.nome || "Produto") + (tipo === "conta" ? " — " + formatarMoeda(Number(item.subtotal ?? item.quantidade * item.preco_unitario)) : ""))
+        if (item.observacao) add(sec, "p", item.observacao.split("|").map(s => s.trim()).join("\n"))
+      }
+      if (tipo === "conta") add(sec, "h3", "Consumo: " + formatarMoeda(totalComanda))
+    }
+    if (!impressos) add(doc.body, "p", "Nenhum item para este tipo de impressão.")
+    if (tipo === "conta") add(doc.body, "p", "Valores de consumo; ajustes e divisão são calculados no fechamento.")
+  }
 
   const quantidadeTotalItens = itens.reduce(
     (total, item) => total + Number(item.quantidade ?? 0),
@@ -450,6 +499,7 @@ export default function GerenciarComandaModal({
                 Todos
               </button>
 
+              {produtos.some(p => p.porcao_extra) && <button type="button" onClick={()=>setCategoriaSelecionada("porcoes-extras")} className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${categoriaSelecionada === "porcoes-extras" ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-900 text-slate-300"}`}>Porções extras</button>}
               {categorias.map((categoria) => (
                 <button
                   key={categoria.id}
@@ -523,7 +573,7 @@ export default function GerenciarComandaModal({
                               `produto-${produto.id}`
                             }
                             aoAdicionar={() =>
-                              adicionarProduto(produto)
+                              abrirObservacaoProduto(produto)
                             }
                             aoAdicionarComObservacao={() =>
                               abrirObservacaoProduto(produto)
@@ -627,6 +677,10 @@ export default function GerenciarComandaModal({
                 </strong>
               </div>
 
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" disabled={!itens.length || !!processando} onClick={() => abrirPreviaImpressao("pedido")} className="rounded-xl border border-orange-500 p-3 text-sm font-bold text-orange-300 disabled:opacity-50"><Printer size={16} className="inline mr-1"/>Prévia dos pedidos</button>
+                <button type="button" disabled={!itens.length || !!processando} onClick={() => abrirPreviaImpressao("conta")} className="rounded-xl border border-slate-600 p-3 text-sm font-bold text-white disabled:opacity-50"><Printer size={16} className="inline mr-1"/>Prévia da conta</button>
+              </div>
               <button
                 type="button"
                 onClick={aoFechar}
@@ -853,20 +907,22 @@ function ModalObservacao({
   aoConfirmar,
   aoFechar,
 }) {
-  const sugestoes = [
-    "Sem cebola",
-    "Bem passado",
-    "Sem gelo",
-    "Separado",
-  ]
+  const [quantidade, setQuantidade] = useState(1)
+  const [ponto, setPonto] = useState("")
+  const [acompanhamento, setAcompanhamento] = useState("Vinagrete + farofa")
+  const nome = produto.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  const categoria = (produto.categorias?.nome || "").toLowerCase()
+  const espetinho = !produto.porcao_extra && (produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria))
+  const exigePonto = !produto.porcao_extra && (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
+  const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+      <div className="max-h-[90dvh] overflow-y-auto w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div>
             <h3 className="font-bold text-white">
-              Adicionar observação
+              Personalizar pedido
             </h3>
 
             <p className="mt-1 text-sm text-slate-400">
@@ -883,7 +939,26 @@ function ModalObservacao({
           </button>
         </div>
 
-        <form onSubmit={aoConfirmar} className="p-5">
+        <form onSubmit={evento => {
+          evento.preventDefault()
+          if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto)) return
+          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, observacao.trim()].filter(Boolean).join(" | ")
+          aoConfirmar(evento, detalhes || null, quantidade)
+        }} className="space-y-3 p-5">
+          <label className="block text-sm text-slate-300">Quantidade
+            <input type="number" min="1" max="99" required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
+          </label>
+          {exigePonto && <label className="block text-sm text-slate-300">Ponto da carne
+            <select required value={ponto} onChange={e=>setPonto(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+              <option value="">Selecione o ponto</option>
+              {["Mal passada","Ao ponto","Bem passada"].map(v=><option key={v}>{v}</option>)}
+            </select>
+          </label>}
+          {espetinho && <label className="block text-sm text-slate-300">Acompanhamento
+            <select value={acompanhamento} onChange={e=>setAcompanhamento(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+              {["Vinagrete + farofa","Só vinagrete","Só farofa","Cuscuz","Macaxeira","Sem acompanhamento"].map(v=><option key={v}>{v}</option>)}
+            </select>
+          </label>}
           <label className="mb-2 block text-sm font-medium text-slate-300">
             Observação do item
           </label>
@@ -906,7 +981,7 @@ function ModalObservacao({
                 key={sugestao}
                 type="button"
                 onClick={() =>
-                  aoAlterarObservacao(sugestao)
+                  aoAlterarObservacao([observacao.trim(), sugestao].filter(Boolean).join(", ").slice(0,250))
                 }
                 className="rounded-full border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-orange-500 hover:text-orange-300"
               >
