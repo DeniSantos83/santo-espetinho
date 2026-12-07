@@ -65,6 +65,8 @@ export default function GerenciarComandaModal({
             preco,
             ativo,
             disponivel,
+            escolher_ponto,
+            escolher_acompanhamento,
             categoria_id,
             categorias (
               id,
@@ -856,8 +858,8 @@ function ModalObservacao({
   const [acompanhamento, setAcompanhamento] = useState("Vinagrete + farofa")
   const nome = produto.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   const categoria = (produto.categorias?.nome || "").toLowerCase()
-  const espetinho = /espet/.test(nome + " " + categoria)
-  const exigePonto = espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome) && !/frango|porco|suino|linguica/.test(nome)
+  const espetinho = produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria)
+  const exigePonto = (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
   const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
 
   return (
