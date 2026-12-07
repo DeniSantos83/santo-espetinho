@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import {
   ChevronDown,
+  Printer,
   ArrowRightLeft,
   Minus,
   Plus,
@@ -97,7 +98,8 @@ export default function GerenciarComandaModal({
             criado_em,
             produtos (
               id,
-              nome
+              nome,
+              setor_preparo
             )
           `)
           .eq("comanda_id", comanda.id)
@@ -375,6 +377,52 @@ export default function GerenciarComandaModal({
     }, {})
   }, [produtosFiltrados])
 
+  function abrirPreviaImpressao(tipo) {
+    const janela = window.open("", "_blank", "width=440,height=700")
+    if (!janela) {
+      setErro("Permita pop-ups para abrir a prévia de impressão.")
+      return
+    }
+    janela.opener = null
+    const doc = janela.document
+    doc.title = "Espetaria — Prévia de impressão"
+    const style = doc.createElement("style")
+    style.textContent = "@page{size:80mm auto;margin:4mm} body{font:14px monospace;color:#111;background:white;max-width:72mm;margin:12px auto} h2,h3{text-align:center} p{white-space:pre-wrap;overflow-wrap:anywhere} section{border-bottom:1px dashed #333;padding:8px 0} button{padding:12px;width:100%;margin:8px 0}@media print{button,.aviso{display:none}}"
+    doc.head.append(style)
+    const add = (parent, tag, value) => {
+      const el = doc.createElement(tag)
+      el.textContent = value
+      parent.append(el)
+      return el
+    }
+    const aviso = add(doc.body, "p", "PRÉVIA — comanda completa. Não é envio automático de novos pedidos.")
+    aviso.className = "aviso"
+    const btn = add(doc.body, "button", "Imprimir / salvar PDF")
+    btn.onclick = () => janela.print()
+    const grupos = tipo === "conta" ? [["CONFERÊNCIA DA CONTA", itens]] : [
+      ["CHURRASQUEIRA", itens.filter(i => i.produtos?.setor_preparo === "churrasqueira")],
+      ["COZINHA", itens.filter(i => i.produtos?.setor_preparo === "cozinha")]
+    ]
+    let impressos = 0
+    for (const [titulo, grupo] of grupos) {
+      if (!grupo.length) continue
+      if (impressos++) add(doc.body, "p", "---------------- CORTE AQUI ----------------")
+      const sec = doc.createElement("section")
+      doc.body.append(sec)
+      add(sec, "h3", "NOVA ESPETARIA BAR")
+      add(sec, "h2", titulo)
+      add(sec, "p", "PRÉVIA / CONFERÊNCIA")
+      add(sec, "p", String(nomeMesa ?? "Comanda") + "\n" + (comanda.cliente || "") + "\n" + new Date().toLocaleString("pt-BR"))
+      for (const item of grupo) {
+        add(sec, "p", item.quantidade + "x " + (item.produtos?.nome || "Produto") + (tipo === "conta" ? " — " + formatarMoeda(Number(item.subtotal ?? item.quantidade * item.preco_unitario)) : ""))
+        if (item.observacao) add(sec, "p", item.observacao.split("|").map(s => s.trim()).join("\n"))
+      }
+      if (tipo === "conta") add(sec, "h3", "Consumo: " + formatarMoeda(totalComanda))
+    }
+    if (!impressos) add(doc.body, "p", "Nenhum item para este tipo de impressão.")
+    if (tipo === "conta") add(doc.body, "p", "Valores de consumo; ajustes e divisão são calculados no fechamento.")
+  }
+
   const quantidadeTotalItens = itens.reduce(
     (total, item) => total + Number(item.quantidade ?? 0),
     0
@@ -629,6 +677,10 @@ export default function GerenciarComandaModal({
                 </strong>
               </div>
 
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" disabled={!itens.length || !!processando} onClick={() => abrirPreviaImpressao("pedido")} className="rounded-xl border border-orange-500 p-3 text-sm font-bold text-orange-300 disabled:opacity-50"><Printer size={16} className="inline mr-1"/>Prévia dos pedidos</button>
+                <button type="button" disabled={!itens.length || !!processando} onClick={() => abrirPreviaImpressao("conta")} className="rounded-xl border border-slate-600 p-3 text-sm font-bold text-white disabled:opacity-50"><Printer size={16} className="inline mr-1"/>Prévia da conta</button>
+              </div>
               <button
                 type="button"
                 onClick={aoFechar}
