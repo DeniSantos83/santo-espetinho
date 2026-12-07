@@ -22,6 +22,7 @@ const FORMULARIO_INICIAL = {
   descricao: "",
   ativo: true,
   disponivel: true,
+  porcao_extra: false,
   escolher_ponto: false,
   escolher_acompanhamento: false,
 }
@@ -113,6 +114,7 @@ export default function ProdutosPage() {
       descricao: produto.descricao ?? "",
       ativo: produto.ativo ?? true,
       disponivel: produto.disponivel ?? true,
+      porcao_extra: produto.porcao_extra ?? false,
       escolher_ponto: produto.escolher_ponto ?? false,
       escolher_acompanhamento: produto.escolher_acompanhamento ?? false,
     })
@@ -173,8 +175,9 @@ export default function ProdutosPage() {
       descricao: formulario.descricao.trim() || null,
       ativo: formulario.ativo,
       disponivel: formulario.disponivel,
-      escolher_ponto: formulario.escolher_ponto,
-      escolher_acompanhamento: formulario.escolher_acompanhamento,
+      porcao_extra: formulario.porcao_extra,
+      escolher_ponto: !formulario.porcao_extra && formulario.escolher_ponto,
+      escolher_acompanhamento: !formulario.porcao_extra && formulario.escolher_acompanhamento,
     }
 
     let resultado
@@ -693,8 +696,9 @@ function ModalProduto({
 
           <fieldset className="space-y-3 rounded-xl border border-slate-700 p-4">
             <legend className="px-2 font-semibold text-white">Personalização do pedido</legend>
-            <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_ponto" checked={formulario.escolher_ponto} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar ponto da carne (somente carnes adequadas)</label>
-            <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_acompanhamento" checked={formulario.escolher_acompanhamento} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar acompanhamento incluso</label>
+            <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="porcao_extra" checked={formulario.porcao_extra} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Porção extra (vendida separadamente pelo preço cadastrado)</label>
+            <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_ponto" disabled={formulario.porcao_extra} checked={!formulario.porcao_extra && formulario.escolher_ponto} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar ponto da carne (somente carnes adequadas)</label>
+            <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_acompanhamento" disabled={formulario.porcao_extra} checked={!formulario.porcao_extra && formulario.escolher_acompanhamento} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar acompanhamento incluso</label>
           </fieldset>
           {erro && (
             <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
