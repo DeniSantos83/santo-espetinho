@@ -40,7 +40,7 @@ export default function DashboardAdmin() {
     categorias: "Categorias",
     comandas: "Comandas",
     relatorios: "Relatórios",
-    venda_avulsa: "Venda avulsa",
+    venda_avulsa: "Venda de balcão",
     kds: "KDS · Produção",
   }
 
