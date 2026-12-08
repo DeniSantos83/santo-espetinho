@@ -146,7 +146,7 @@ export default function GerenciarComandaModal({
     }
   }
 
-  async function adicionarProduto(produto, observacaoItem = null, quantidade = 1) {
+  async function adicionarProduto(produto, observacaoItem = null, quantidade = 1, precoUnitario = Number(produto.preco)) {
     if (produto.disponivel === false) {
       setErro("Produto indisponível. Atualize a comanda para consultar a disponibilidade.")
       return
@@ -159,6 +159,7 @@ export default function GerenciarComandaModal({
       const itemExistente = itens.find(
         (item) =>
           item.produto_id === produto.id &&
+          Number(item.preco_unitario) === precoUnitario &&
           normalizarTexto(item.observacao) ===
             normalizarTexto(observacaoItem)
       )
@@ -179,7 +180,7 @@ export default function GerenciarComandaModal({
             comanda_id: comanda.id,
             produto_id: produto.id,
             quantidade,
-            preco_unitario: Number(produto.preco),
+            preco_unitario: precoUnitario,
             observacao: observacaoItem?.trim() || null,
           })
 
@@ -330,12 +331,12 @@ export default function GerenciarComandaModal({
     setObservacao("")
   }
 
-  async function confirmarProdutoComObservacao(evento, detalhes, quantidade) {
+  async function confirmarProdutoComObservacao(evento, detalhes, quantidade, precoUnitario) {
     evento.preventDefault()
 
     if (!produtoComObservacao) return
 
-    const sucesso = await adicionarProduto(produtoComObservacao, detalhes, quantidade)
+    const sucesso = await adicionarProduto(produtoComObservacao, detalhes, quantidade, precoUnitario)
     if (sucesso) fecharObservacaoProduto()
   }
 
@@ -920,6 +921,8 @@ function ModalObservacao({
   const opcoesAcucar = drink === "gin" ? ["Com açúcar", "Sem açúcar"] : ["Padrão", "Sem açúcar", "Adoçante"]
   const [variante, setVariante] = useState("")
   const [acucar, setAcucar] = useState("")
+  const precosVariantes = { caipirinha: {"Pitú":10,"Seleta":13}, caipiroska: {"Kiwi":17,"Morango":17,"Limão":15,"Cajá":15}, gin: {"Tradicional":20,"Frutas vermelhas":24} }
+  const precoUnitario = drink ? precosVariantes[drink][variante] : Number(produto.preco)
   const sugestoes = drink ? ["Sem gelo", "Pouco gelo"] : ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
 
   return (
@@ -949,7 +952,7 @@ function ModalObservacao({
           evento.preventDefault()
           if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto) || (drink && (!variante || !acucar))) return
           const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, drink && rotuloVariante + ": " + variante, drink && "Preparação: " + acucar, observacao.trim()].filter(Boolean).join(" | ")
-          aoConfirmar(evento, detalhes || null, quantidade)
+          aoConfirmar(evento, detalhes || null, quantidade, precoUnitario)
         }} className="space-y-3 p-5">
           <label className="block text-sm text-slate-300">Quantidade
             <input type="number" min="1" max="99" required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
@@ -958,7 +961,7 @@ function ModalObservacao({
             <label className="block text-sm text-slate-300">{rotuloVariante}
               <select required value={variante} onChange={e=>setVariante(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
                 <option value="">Selecione</option>
-                {variantes.map(v=><option key={v}>{v}</option>)}
+                {variantes.map(v=><option key={v} value={v}>{v} — {formatarMoeda(precosVariantes[drink][v])}</option>)}
               </select>
             </label>
             <label className="block text-sm text-slate-300">Preparação
@@ -968,6 +971,7 @@ function ModalObservacao({
               </select>
             </label>
           </>}
+          {drink && variante && <div className="rounded-xl border border-slate-700 p-3 text-white">Unitário: {formatarMoeda(precoUnitario)} · Total: {formatarMoeda(precoUnitario * quantidade)}</div>}
           {exigePonto && <label className="block text-sm text-slate-300">Ponto da carne
             <select required value={ponto} onChange={e=>setPonto(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
               <option value="">Selecione o ponto</option>
