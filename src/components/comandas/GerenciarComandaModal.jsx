@@ -914,7 +914,13 @@ function ModalObservacao({
   const categoria = (produto.categorias?.nome || "").toLowerCase()
   const espetinho = !produto.porcao_extra && (produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria))
   const exigePonto = !produto.porcao_extra && (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
-  const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
+  const drink = /caipiroska|caipiro[sç]ca|caipivodka/.test(nome) ? "caipiroska" : /caipirinha/.test(nome) ? "caipirinha" : /gin.*tonica/.test(nome) ? "gin" : null
+  const variantes = drink === "caipiroska" ? ["Kiwi", "Morango", "Limão", "Cajá"] : drink === "caipirinha" ? ["Pitú", "Seleta"] : drink === "gin" ? ["Tradicional", "Frutas vermelhas"] : []
+  const rotuloVariante = drink === "caipirinha" ? "Cachaça" : drink === "gin" ? "Versão" : "Sabor"
+  const opcoesAcucar = drink === "gin" ? ["Com açúcar", "Sem açúcar"] : ["Padrão", "Sem açúcar", "Adoçante"]
+  const [variante, setVariante] = useState("")
+  const [acucar, setAcucar] = useState("")
+  const sugestoes = drink ? ["Sem gelo", "Pouco gelo"] : ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
@@ -941,13 +947,27 @@ function ModalObservacao({
 
         <form onSubmit={evento => {
           evento.preventDefault()
-          if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto)) return
-          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, observacao.trim()].filter(Boolean).join(" | ")
+          if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto) || (drink && (!variante || !acucar))) return
+          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, drink && rotuloVariante + ": " + variante, drink && "Preparação: " + acucar, observacao.trim()].filter(Boolean).join(" | ")
           aoConfirmar(evento, detalhes || null, quantidade)
         }} className="space-y-3 p-5">
           <label className="block text-sm text-slate-300">Quantidade
             <input type="number" min="1" max="99" required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
           </label>
+          {drink && <>
+            <label className="block text-sm text-slate-300">{rotuloVariante}
+              <select required value={variante} onChange={e=>setVariante(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+                <option value="">Selecione</option>
+                {variantes.map(v=><option key={v}>{v}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm text-slate-300">Preparação
+              <select required value={acucar} onChange={e=>setAcucar(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+                <option value="">Selecione</option>
+                {opcoesAcucar.map(v=><option key={v}>{v}</option>)}
+              </select>
+            </label>
+          </>}
           {exigePonto && <label className="block text-sm text-slate-300">Ponto da carne
             <select required value={ponto} onChange={e=>setPonto(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
               <option value="">Selecione o ponto</option>
