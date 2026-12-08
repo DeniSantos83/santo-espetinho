@@ -15,7 +15,7 @@ const grupos = [
     titulo: "Operação",
     itens: [
       { id: "comandas", nome: "Comandas e caixa", icone: ClipboardList },
-      { id: "venda_avulsa", nome: "Venda avulsa", icone: ShoppingCart },
+      { id: "venda_avulsa", nome: "Venda de balcão", icone: ShoppingCart },
       { id: "kds", nome: "KDS · Produção", icone: ChefHat },
       { id: "mesas", nome: "Mesas", icone: Armchair },
     ],
