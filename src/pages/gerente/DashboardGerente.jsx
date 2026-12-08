@@ -11,7 +11,7 @@ import AlternarTema from "../../components/layout/AlternarTema"
 
 const secoes = [
   { id: "comandas", rotulo: "Comandas e caixa", descricao: "Atendimento, reservas e fechamento", Icone: ClipboardList },
-  { id: "venda_avulsa", rotulo: "Venda avulsa", descricao: "Balcão e pagamento imediato", Icone: ShoppingCart },
+  { id: "venda_avulsa", rotulo: "Venda de balcão", descricao: "Balcão e pagamento imediato", Icone: ShoppingCart },
   { id: "kds", rotulo: "KDS", descricao: "Fila de preparo e cancelamentos", Icone: ChefHat },
   { id: "produtos", rotulo: "Disponibilidade", descricao: "Controle do cardápio em tempo real", Icone: Package },
 ]
