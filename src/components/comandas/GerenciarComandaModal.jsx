@@ -66,6 +66,8 @@ export default function GerenciarComandaModal({
             preco,
             ativo,
             disponivel,
+            estoque_disponivel,
+            estoque_minimo,
             porcao_extra,
             escolher_ponto,
             escolher_acompanhamento,
@@ -147,6 +149,10 @@ export default function GerenciarComandaModal({
   }
 
   async function adicionarProduto(produto, observacaoItem = null, quantidade = 1, precoUnitario = Number(produto.preco)) {
+    if (produto.estoque_disponivel != null && quantidade > Number(produto.estoque_disponivel)) {
+      setErro("Estoque insuficiente. Atualize a comanda para consultar o saldo.")
+      return false
+    }
     if (produto.disponivel === false) {
       setErro("Produto indisponível. Atualize a comanda para consultar a disponibilidade.")
       return
@@ -194,7 +200,7 @@ export default function GerenciarComandaModal({
       return true
     } catch (erroAdicao) {
       console.error("Erro ao adicionar produto:", erroAdicao)
-      setErro("Não foi possível adicionar o produto.")
+      setErro(/estoque insuficiente/i.test(erroAdicao?.message || "") ? erroAdicao.message : "Não foi possível adicionar o produto.")
       return false
     } finally {
       setProcessando(null)
@@ -784,12 +790,13 @@ function ProdutoCard({
         </p>
       </div>
 
+      {produto.estoque_disponivel != null && <p className="mt-2 text-xs font-semibold text-slate-300">{Number(produto.estoque_disponivel) === 0 ? "Esgotado" : `Estoque: ${produto.estoque_disponivel} un.`}</p>}
       {produto.disponivel === false && <p className="mt-2 text-xs font-semibold text-amber-300">Temporariamente indisponível</p>}
       <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
         <button
           type="button"
           onClick={aoAdicionar}
-          disabled={processando || produto.disponivel === false}
+          disabled={processando || produto.disponivel === false || (produto.estoque_disponivel != null && Number(produto.estoque_disponivel) <= 0)}
           className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 py-3 font-semibold text-white transition group-hover:bg-orange-500 disabled:opacity-50"
         >
           {processando ? (
@@ -807,7 +814,7 @@ function ProdutoCard({
         <button
           type="button"
           onClick={aoAdicionarComObservacao}
-          disabled={processando || produto.disponivel === false}
+          disabled={processando || produto.disponivel === false || (produto.estoque_disponivel != null && Number(produto.estoque_disponivel) <= 0)}
           title={produto.disponivel === false ? "Produto indisponível" : "Adicionar com observação"}
           aria-label={`Adicionar ${produto.nome} com observação`} className="min-h-11 rounded-xl border border-slate-700 px-3 text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
         >
@@ -955,7 +962,7 @@ function ModalObservacao({
           aoConfirmar(evento, detalhes || null, quantidade, precoUnitario)
         }} className="space-y-3 p-5">
           <label className="block text-sm text-slate-300">Quantidade
-            <input type="number" min="1" max="99" required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
+            <input type="number" min="1" max={produto.estoque_disponivel == null ? 99 : Math.min(99, Number(produto.estoque_disponivel))} required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
           </label>
           {drink && <>
             <label className="block text-sm text-slate-300">{rotuloVariante}
