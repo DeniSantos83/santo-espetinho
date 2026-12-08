@@ -70,7 +70,7 @@ export default function VendaAvulsaPage() {
   async function registrar(evento) {
     evento.preventDefault()
     if (!selecionados.length || total <= 0 || salvando || aguardandoInfinitePay) return
-    if (!window.confirm(`Confirmar venda avulsa de ${moeda(total)} em ${meios.find(m => m.value === pagamento)?.label}? O pagamento já foi recebido?`)) return
+    if (!window.confirm(`Confirmar venda de balcão de ${moeda(total)} em ${meios.find(m => m.value === pagamento)?.label}? O pagamento já foi recebido?`)) return
     setSalvando(true)
     setErro("")
     setMensagem("")
@@ -85,7 +85,7 @@ export default function VendaAvulsaPage() {
       setMensagem(`Venda registrada com sucesso. Referência: ${String(data).slice(0, 8)}.`)
       await carregar()
     } catch (e) {
-      console.error("Erro ao registrar venda avulsa:", e)
+      console.error("Erro ao registrar venda de balcão:", e)
       setErro(e?.message || "Não foi possível registrar a venda. Confira se ela foi lançada antes de tentar novamente.")
     } finally {
       setSalvando(false)
@@ -95,7 +95,7 @@ export default function VendaAvulsaPage() {
   return <section className="mx-auto max-w-5xl space-y-5 pb-12 text-white">
     <header>
       <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-400">Atendimento rápido</p>
-      <h1 className="mt-2 text-3xl font-bold">Venda avulsa</h1>
+      <h1 className="mt-2 text-3xl font-bold">Venda de balcão</h1>
       <p className="mt-2 text-sm text-slate-400">Sem mesa nem cliente. Registre somente após receber o pagamento.</p>
     </header>
     {erro && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-red-200">{erro}</div>}
