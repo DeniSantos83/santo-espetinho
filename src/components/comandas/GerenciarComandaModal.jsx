@@ -248,10 +248,21 @@ export default function GerenciarComandaModal({
     setProcessando(`item-${item.id}`)
 
     try {
-      const { error } = await supabase
-        .from("comanda_itens")
-        .delete()
-        .eq("id", item.id)
+      const devolver = window.confirm("O produto retornou fisicamente ao estoque? OK: devolver ao estoque (admin/gerente). Cancelar: continuar sem devolução.")
+      let error
+      if (devolver) {
+        const motivo = window.prompt("Informe o motivo da devolução ao estoque:")
+        if (!motivo?.trim()) return
+        ;({ error } = await supabase.rpc("remover_item_com_estoque", {
+          p_item: item.id,
+          p_quantidade: Number(item.quantidade),
+          p_devolver: true,
+          p_motivo: motivo.trim(),
+        }))
+      } else {
+        if (!window.confirm("Confirmar remoção SEM devolver ao estoque?")) return
+        ;({ error } = await supabase.from("comanda_itens").delete().eq("id", item.id))
+      }
 
       if (error) throw error
 
@@ -261,7 +272,7 @@ export default function GerenciarComandaModal({
       await atualizarComandaPai()
     } catch (erroRemocao) {
       console.error("Erro ao remover item:", erroRemocao)
-      setErro("Não foi possível remover o produto.")
+      setErro(erroRemocao.message || "Não foi possível remover o produto.")
     } finally {
       setProcessando(null)
     }
