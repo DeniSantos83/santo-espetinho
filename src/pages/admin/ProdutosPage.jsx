@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import EntradaEstoque from "../../components/EntradaEstoque"
+import HistoricoEstoque from "../../components/HistoricoEstoque"
 
 const FORMULARIO_INICIAL = {
   nome: "",
@@ -34,6 +35,8 @@ const FORMULARIO_INICIAL = {
 }
 
 export default function ProdutosPage() {
+  const [historicoAberto, setHistoricoAberto] = useState(false)
+  const [revisaoEstoque, setRevisaoEstoque] = useState(0)
   const [entradaAberta, setEntradaAberta] = useState(false)
   const [produtos, setProdutos] = useState([])
   const [categorias, setCategorias] = useState([])
@@ -398,7 +401,9 @@ export default function ProdutosPage() {
         </div>
       </div>
 
-      {entradaAberta && <div className="mt-6"><EntradaEstoque produtos={produtos} onSuccess={carregarDados} /></div>}
+      {entradaAberta && <div className="mt-6"><EntradaEstoque produtos={produtos} onSuccess={async () => { setRevisaoEstoque(v => v+1); await carregarDados() }} /></div>}
+      <div className="mt-3"><button type="button" aria-expanded={historicoAberto} onClick={() => setHistoricoAberto(v => !v)} className="rounded-xl border border-slate-500/40 px-4 py-3 font-semibold">{historicoAberto ? "Ocultar histórico" : "Histórico de estoque"}</button></div>
+      {historicoAberto && <HistoricoEstoque produtos={produtos} revisao={revisaoEstoque} />}
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <CardResumo titulo="Disponíveis para pedido" valor={quantidadeDisponiveis} destaque="text-emerald-300" />
         <CardResumo titulo="Indisponíveis temporariamente" valor={quantidadeIndisponiveis} destaque="text-amber-300" />
