@@ -14,7 +14,7 @@ grant select,insert,update on public.comandas,public.comanda_itens,public.pagame
 create trigger debito_teste before insert or update of quantidade on public.comanda_itens for each row execute function app_private.debitar_estoque_item();
 \ir ../estoque_remocao_proposta.sql
 begin;
-do $ declare m uuid; begin
+do $$ declare m uuid; begin
  select id into strict m from app_private.estoque_movimentacoes where tipo='saida';
  perform app_private.estornar_saida_estoque(m,24,'teste');
  begin
