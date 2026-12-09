@@ -11,6 +11,7 @@ export default function EntradaEstoque({ produtos = [], onSuccess }) {
   const [erro, setErro] = useState("")
   const [resultado, setResultado] = useState(null)
   const lock = useRef(false)
+  const pendente = useRef(null)
   const elegiveis = produtos.filter(p => p.ativo && p.estoque_disponivel != null && !p.estoque_produto_base_id)
   const produto = elegiveis.find(p => p.id === id)
   const q = Number(quantidade)
@@ -26,8 +27,12 @@ export default function EntradaEstoque({ produtos = [], onSuccess }) {
     setErro("")
     setResultado(null)
     try {
-      const { data, error } = await supabase.rpc("registrar_entrada_estoque", { p_produto_id: id, p_quantidade: q, p_fator: f, p_motivo: [tipo, motivo.trim()].filter(Boolean).join(" — ") })
+      const payload = { p_produto_id: id, p_quantidade: q, p_fator: f, p_motivo: [tipo, motivo.trim()].filter(Boolean).join(" — ") }
+      const assinatura = JSON.stringify(payload)
+      if (!pendente.current || pendente.current.assinatura !== assinatura) pendente.current = { assinatura, id: crypto.randomUUID() }
+      const { data, error } = await supabase.rpc("registrar_entrada_estoque", { ...payload, p_requisicao_id: pendente.current.id })
       if (error) throw error
+      pendente.current = null
       setResultado(data)
       setQuantidade("1")
       setMotivo("")
