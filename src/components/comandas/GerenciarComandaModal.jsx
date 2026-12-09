@@ -18,6 +18,7 @@ export default function GerenciarComandaModal({
   nomeMesa,
   aoFechar,
   aoAtualizar,
+  podeDevolverEstoque = false,
 }) {
   const [produtos, setProdutos] = useState([])
   const [categorias, setCategorias] = useState([])
@@ -68,6 +69,8 @@ export default function GerenciarComandaModal({
             disponivel,
             estoque_disponivel,
             estoque_minimo,
+            estoque_produto_base_id,
+            estoque_fator,
             porcao_extra,
             escolher_ponto,
             escolher_acompanhamento,
@@ -132,7 +135,16 @@ export default function GerenciarComandaModal({
         throw resultadoComandas.error
       }
 
-      setProdutos((resultadoProdutos.data ?? []).filter(p => p.categoria_id !== "0fecd1e1-4340-4417-873a-de8aaade05c2"))
+      const catalogo = resultadoProdutos.data ?? []
+      const estoquePorProduto = new Map(catalogo.map(produto => [produto.id, produto.estoque_disponivel]))
+      setProdutos(catalogo.filter(p => p.categoria_id !== "0fecd1e1-4340-4417-873a-de8aaade05c2").map(produto => {
+        if (!produto.estoque_produto_base_id) return produto
+        return {
+          ...produto,
+          estoque_disponivel: Math.floor((estoquePorProduto.get(produto.estoque_produto_base_id) ?? 0) / produto.estoque_fator),
+          estoque_minimo: 0,
+        }
+      }))
       setCategorias((resultadoCategorias.data ?? []).filter(c => c.id !== "0fecd1e1-4340-4417-873a-de8aaade05c2"))
       setItens(resultadoItens.data ?? [])
       setOutrasComandas(resultadoComandas.data ?? [])
@@ -176,6 +188,10 @@ export default function GerenciarComandaModal({
             quantidade: Number(itemExistente.quantidade) + quantidade,
           })
           .eq("id", itemExistente.id)
+          .eq("comanda_id", comanda.id)
+          .eq("quantidade", itemExistente.quantidade)
+          .select("id")
+          .single()
 
         if (error) throw error
       } else {
@@ -207,8 +223,8 @@ export default function GerenciarComandaModal({
   }
 
   async function alterarQuantidade(item, novaQuantidade) {
-    if (novaQuantidade < 1) {
-      await removerItem(item)
+    if (novaQuantidade < Number(item.quantidade)) {
+      await removerItem(item, Number(item.quantidade) - novaQuantidade)
       return
     }
 
@@ -223,6 +239,10 @@ export default function GerenciarComandaModal({
           quantidade: novaQuantidade,
         })
         .eq("id", item.id)
+        .eq("comanda_id", comanda.id)
+        .eq("quantidade", item.quantidade)
+        .select("id")
+        .single()
 
       if (error) throw error
 
@@ -236,22 +256,31 @@ export default function GerenciarComandaModal({
     }
   }
 
-  async function removerItem(item) {
-    const confirmado = window.confirm(
-      `Deseja remover “${item.produtos?.nome ?? "este produto"}” da comanda?`
+  async function removerItem(item, quantidade = Number(item.quantidade)) {
+    const nome = item.produtos?.nome ?? "produto"
+    const devolver = podeDevolverEstoque && window.confirm(
+      `Retirar ${quantidade} un. de “${nome}”. O produto retornou fisicamente ao estoque? Confirme para devolver ao estoque.`
     )
+    if (!devolver && !window.confirm(
+      `Confirma retirar ${quantidade} un. de “${nome}” sem devolver ao estoque?`
+    )) return
 
-    if (!confirmado) return
+    const motivo = window.prompt("Informe o motivo da retirada:")
+    if (!motivo?.trim()) return
 
     setErro("")
     setMensagem("")
     setProcessando(`item-${item.id}`)
 
     try {
-      const { error } = await supabase
-        .from("comanda_itens")
-        .delete()
-        .eq("id", item.id)
+      const { error } = await supabase.rpc("remover_item_com_estoque", {
+        p_item: item.id,
+        p_comanda: comanda.id,
+        p_quantidade_atual: Number(item.quantidade),
+        p_quantidade: quantidade,
+        p_devolver: devolver,
+        p_motivo: motivo.trim(),
+      })
 
       if (error) throw error
 
@@ -261,7 +290,7 @@ export default function GerenciarComandaModal({
       await atualizarComandaPai()
     } catch (erroRemocao) {
       console.error("Erro ao remover item:", erroRemocao)
-      setErro("Não foi possível remover o produto.")
+      setErro(erroRemocao.message || "Não foi possível remover o produto.")
     } finally {
       setProcessando(null)
     }
@@ -307,6 +336,8 @@ export default function GerenciarComandaModal({
     try {
       const { error } = await supabase.rpc("transferir_item_comanda", {
         p_item_id: itemParaTransferir.id,
+        p_comanda_origem_id: comanda.id,
+        p_quantidade_atual: Number(itemParaTransferir.quantidade),
         p_comanda_destino_id: destinoTransferencia,
         p_quantidade: quantidade,
       })

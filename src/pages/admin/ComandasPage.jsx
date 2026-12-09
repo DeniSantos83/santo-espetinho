@@ -558,86 +558,13 @@ export default function ComandasPage() {
     setTransferindo(true)
 
     const mesaOrigemId = comandaParaTransferir.mesa_id
-    let mesaDestinoReservada = false
-
     try {
-      if (obterComandasAbertasDaMesa(mesaOrigemId).length !== 1) {
-        throw new Error("Transfira apenas mesas com uma comanda aberta. A transferência de comandas individuais está em desenvolvimento.")
-      }
-      const { data: destino, error: erroDestino } = await supabase
-        .from("mesas")
-        .select("id, numero, nome, status, ativa")
-        .eq("id", mesaDestinoId)
-        .single()
-
-      if (erroDestino || !destino) {
-        throw new Error("A mesa de destino não foi encontrada.")
-      }
-
-      if (destino.ativa === false) {
-        throw new Error("A mesa de destino está desativada.")
-      }
-
-      const { data: comandaExistente, error: erroConsultaComanda } =
-        await supabase
-          .from("comandas")
-          .select("id")
-          .eq("mesa_id", mesaDestinoId)
-          .eq("status", "aberta")
-          .maybeSingle()
-
-      if (erroConsultaComanda) throw erroConsultaComanda
-
-      if (comandaExistente) {
-        throw new Error("A mesa selecionada já possui uma comanda aberta.")
-      }
-
-      const { data: mesaReservada, error: erroReservarDestino } =
-        await supabase
-          .from("mesas")
-          .update({ status: "ocupada" })
-          .eq("id", mesaDestinoId)
-          .eq("ativa", true)
-          .eq("status", "livre")
-          .select("id")
-          .maybeSingle()
-
-      if (erroReservarDestino) throw erroReservarDestino
-
-      if (!mesaReservada) {
-        throw new Error(
-          "A mesa de destino deixou de estar disponível. Atualize o painel e tente novamente."
-        )
-      }
-
-      mesaDestinoReservada = true
-
-      const { data: comandaTransferida, error: erroTransferencia } =
-        await supabase
-          .from("comandas")
-          .update({ mesa_id: mesaDestinoId })
-          .eq("id", comandaParaTransferir.id)
-          .eq("mesa_id", mesaOrigemId)
-          .eq("status", "aberta")
-          .select("id")
-          .maybeSingle()
-
-      if (erroTransferencia) throw erroTransferencia
-
-      if (!comandaTransferida) {
-        throw new Error(
-          "A comanda foi alterada por outro usuário. Atualize o painel e tente novamente."
-        )
-      }
-
-      const { error: erroLiberarOrigem } = await supabase
-        .from("mesas")
-        .update({ status: "livre" })
-        .eq("id", mesaOrigemId)
-
-      if (erroLiberarOrigem) {
-        console.error("Erro ao liberar mesa de origem:", erroLiberarOrigem)
-      }
+      const { error } = await supabase.rpc("mover_comandas_mesa", {
+        p_comanda: comandaParaTransferir.id,
+        p_origem: mesaOrigemId,
+        p_destino: mesaDestinoId,
+      })
+      if (error) throw error
 
       const nomeOrigem = nomeDaMesa(mesaOrigemId)
       const nomeDestino = nomeDaMesa(mesaDestinoId)
@@ -650,18 +577,7 @@ export default function ComandasPage() {
     } catch (erroTransferencia) {
       console.error("Erro ao transferir comanda:", erroTransferencia)
 
-      if (mesaDestinoReservada) {
-        await supabase
-          .from("mesas")
-          .update({ status: "livre" })
-          .eq("id", mesaDestinoId)
-      }
-
-      setErro(
-        erroTransferencia instanceof Error
-          ? erroTransferencia.message
-          : "Não foi possível transferir a comanda."
-      )
+      setErro(erroTransferencia?.message || "Não foi possível transferir a comanda.")
     } finally {
       setTransferindo(false)
     }
@@ -712,72 +628,13 @@ export default function ComandasPage() {
       const mesaPrincipalId = comandaParaJuntar.mesa_id
       const mesaSecundariaId = comandaSecundaria.mesa_id
 
-      // O fluxo antigo de junção unifica itens e não suporta contas independentes.
-      // Impedir perda de isolamento financeiro enquanto a operação atômica não estiver pronta.
-      const contasPrincipal = obterComandasAbertasDaMesa(mesaPrincipalId)
-      const contasSecundaria = obterComandasAbertasDaMesa(mesaSecundariaId)
-      if (contasPrincipal.length !== 1 || contasSecundaria.length !== 1) {
-        throw new Error("Não é possível juntar mesas com comandas individuais. Feche as contas ou aguarde a nova função de junção.")
-      }
-
-      if (mesaPrincipalId === mesaSecundariaId) {
-        throw new Error("Selecione outra mesa para realizar a junção.")
-      }
-
-      const { error: erroItens } = await supabase
-        .from("comanda_itens")
-        .update({ comanda_id: comandaParaJuntar.id })
-        .eq("comanda_id", comandaSecundaria.id)
-
-      if (erroItens) throw erroItens
-
-      const { error: erroAjustes } = await supabase
-        .from("comanda_ajustes")
-        .update({ comanda_id: comandaParaJuntar.id })
-        .eq("comanda_id", comandaSecundaria.id)
-
-      if (erroAjustes) throw erroAjustes
-
-      const observacaoUniao = `Comanda unificada com ${nomeDaMesa(
-        mesaPrincipalId
-      )} em ${new Date().toLocaleString("pt-BR")}.`
-
-      const observacoesAnteriores = comandaSecundaria.observacoes?.trim()
-      const { error: erroComandaSecundaria } = await supabase
-        .from("comandas")
-        .update({
-          status: "cancelada",
-          fechada_em: new Date().toISOString(),
-          observacoes: observacoesAnteriores
-            ? `${observacoesAnteriores}\n${observacaoUniao}`
-            : observacaoUniao,
-        })
-        .eq("id", comandaSecundaria.id)
-        .eq("status", "aberta")
-
-      if (erroComandaSecundaria) throw erroComandaSecundaria
-
-      const { error: erroMesaPrincipal } = await supabase
-        .from("mesas")
-        .update({
-          status: "ocupada",
-          mesa_principal_id: null,
-          grupo_mesas_id: mesaPrincipalId,
-        })
-        .eq("id", mesaPrincipalId)
-
-      if (erroMesaPrincipal) throw erroMesaPrincipal
-
-      const { error: erroMesaSecundaria } = await supabase
-        .from("mesas")
-        .update({
-          status: "ocupada",
-          mesa_principal_id: mesaPrincipalId,
-          grupo_mesas_id: mesaPrincipalId,
-        })
-        .eq("id", mesaSecundariaId)
-
-      if (erroMesaSecundaria) throw erroMesaSecundaria
+      const { error } = await supabase.rpc("mover_comandas_mesa", {
+        p_comanda: comandaSecundaria.id,
+        p_origem: mesaSecundariaId,
+        p_destino: mesaPrincipalId,
+        p_comanda_destino: comandaParaJuntar.id,
+      })
+      if (error) throw error
 
       setComandaParaJuntar(null)
       setComandaSecundariaId("")
@@ -790,11 +647,7 @@ export default function ComandasPage() {
       await carregarDados()
     } catch (erroJuncao) {
       console.error("Erro ao juntar mesas:", erroJuncao)
-      setErro(
-        erroJuncao instanceof Error
-          ? erroJuncao.message
-          : "Não foi possível juntar as mesas."
-      )
+      setErro(erroJuncao?.message || "Não foi possível juntar as mesas.")
     } finally {
       setJuntandoMesas(false)
     }
@@ -1254,6 +1107,7 @@ export default function ComandasPage() {
       {comandaGerenciada && (
         <GerenciarComandaModal
           comanda={comandaGerenciada}
+          podeDevolverEstoque
           nomeMesa={nomeDaMesa(comandaGerenciada.mesa_id)}
           aoAtualizar={carregarDados}
           aoFechar={fecharGerenciamento}

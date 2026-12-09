@@ -1,0 +1,54 @@
+name: Validar estoque
+on:
+  push:
+    branches: [feature/reposicao-estoque]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://example.invalid
+          VITE_SUPABASE_ANON_KEY: chave-ficticia-compilacao
+
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: teste
+          POSTGRES_DB: estoque_teste
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: teste
+      PGDATABASE: estoque_teste
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/testes/reposicao_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/estoque_reposicao_proposta.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/estoque_historico_proposta.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/testes/reposicao_assert.sql
+          bash supabase/testes/reposicao_concorrencia.sh
+          bash supabase/testes/venda_concorrencia.sh
+          psql -v ON_ERROR_STOP=1 -f supabase/testes/estorno_balcao.sql
+          createdb estoque_comandas_teste
+          bash supabase/montar_migracao_estoque.sh > supabase/testes/migracao_estoque_gerada.sql
+          psql -d estoque_comandas_teste -v ON_ERROR_STOP=1 -f supabase/testes/comandas_estoque.sql
