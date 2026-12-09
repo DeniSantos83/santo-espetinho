@@ -29,7 +29,7 @@ export default function VendaAvulsaPage() {
     setErro("")
     const [resultadoProdutos, resultadoCategorias] = await Promise.all([
       supabase.from("produtos")
-        .select("id,nome,preco,ativo,disponivel,categoria_id")
+        .select("id,nome,preco,ativo,disponivel,categoria_id,estoque_disponivel")
         .eq("ativo", true).eq("disponivel", true)
         .order("nome", { ascending: true }),
       supabase.from("categorias")
@@ -60,16 +60,21 @@ export default function VendaAvulsaPage() {
     .map(p => ({ ...p, quantidade: quantidades[p.id] })), [produtos, quantidades])
   const total = selecionados.reduce((acc, p) => acc + Number(p.preco) * p.quantidade, 0)
 
+  const limite = p => p.estoque_disponivel == null ? 99 : Math.min(99, Number(p.estoque_disponivel))
+  const estoqueInvalido = selecionados.some(p => p.quantidade > limite(p))
+
   function alterar(id, delta) {
+    const produto = produtos.find(p => p.id === id)
+    if (!produto || aguardandoInfinitePay || salvando) return
     setMensagem("")
     setQuantidades(anterior => ({
-      ...anterior, [id]: Math.max(0, Math.min(99, (anterior[id] ?? 0) + delta))
+      ...anterior, [id]: Math.max(0, Math.min(limite(produto), (anterior[id] ?? 0) + delta))
     }))
   }
 
   async function registrar(evento) {
     evento.preventDefault()
-    if (!selecionados.length || total <= 0 || salvando || aguardandoInfinitePay) return
+    if (!selecionados.length || total <= 0 || salvando || aguardandoInfinitePay || estoqueInvalido) return
     if (!window.confirm(`Confirmar venda de balcão de ${moeda(total)} em ${meios.find(m => m.value === pagamento)?.label}? O pagamento já foi recebido?`)) return
     setSalvando(true)
     setErro("")
@@ -125,11 +130,11 @@ export default function VendaAvulsaPage() {
           lista.length === 0 ? <p className="mt-5 text-slate-400">Nenhum produto encontrado com os filtros selecionados.</p> :
           <div className="mt-4 divide-y divide-slate-800">
             {lista.map(p => <div key={p.id} className="flex items-center justify-between gap-3 py-3">
-              <div className="min-w-0"><p className="font-semibold">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p></div>
+              <div className="min-w-0"><p className="font-semibold">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p>{p.estoque_disponivel != null && <p className="text-xs text-slate-400">{p.estoque_disponivel === 0 ? "Esgotado" : `Estoque: ${p.estoque_disponivel} un.`}</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <button type="button" aria-label={`Remover ${p.nome}`} disabled={salvando || !quantidades[p.id]} onClick={() => alterar(p.id,-1)} className="flex size-10 items-center justify-center rounded-lg border border-slate-700 disabled:opacity-40"><Minus size={17}/></button>
                 <span className="w-6 text-center font-bold">{quantidades[p.id] || 0}</span>
-                <button type="button" aria-label={`Adicionar ${p.nome}`} disabled={salvando || (quantidades[p.id] || 0) >= 99} onClick={() => alterar(p.id,1)} className="flex size-10 items-center justify-center rounded-lg bg-orange-600 disabled:opacity-40"><Plus size={17}/></button>
+                <button type="button" aria-label={`Adicionar ${p.nome}`} disabled={salvando || aguardandoInfinitePay || (quantidades[p.id] || 0) >= limite(p)} onClick={() => alterar(p.id,1)} className="flex size-10 items-center justify-center rounded-lg bg-orange-600 disabled:opacity-40"><Plus size={17}/></button>
               </div>
             </div>)}
           </div>}
@@ -143,13 +148,14 @@ export default function VendaAvulsaPage() {
         <select id="venda-meio" value={pagamento} onChange={e=>setPagamento(e.target.value)} disabled={salvando} className="min-h-12 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-white">
           {meios.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
         </select>
-        {selecionados.length>0 && total>=1 && <InfinitePayPayment
+        {estoqueInvalido && <p role="alert" className="text-red-300">Quantidade acima do estoque disponível. Ajuste os itens.</p>}
+        {selecionados.length>0 && total>=1 && !estoqueInvalido && <InfinitePayPayment
           tipo="avulsa"
           itens={selecionados.map(p=>({produto_id:p.id,quantidade:p.quantidade}))}
           onPendingChange={setAguardandoInfinitePay}
           onPaid={()=>{setQuantidades({});setPagamento("pix");setMensagem("Venda InfinitePay confirmada e registrada.");}}
         />}
-                <button type="submit" disabled={salvando || carregando || aguardandoInfinitePay || !selecionados.length || total <= 0} className="min-h-12 w-full rounded-xl bg-orange-600 px-4 font-bold text-white disabled:opacity-50">{salvando ? "Registrando..." : "Registrar venda paga"}</button>
+                <button type="submit" disabled={salvando || carregando || aguardandoInfinitePay || estoqueInvalido || !selecionados.length || total <= 0} className="min-h-12 w-full rounded-xl bg-orange-600 px-4 font-bold text-white disabled:opacity-50">{salvando ? "Registrando..." : "Registrar venda paga"}</button>
       </form>
     </div>
   </section>
