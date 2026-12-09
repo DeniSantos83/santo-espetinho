@@ -31,7 +31,7 @@ export default function VendaAvulsaPage() {
     setErro("")
     const [resultadoProdutos, resultadoCategorias] = await Promise.all([
       supabase.from("produtos")
-        .select("id,nome,preco,ativo,disponivel,categoria_id,estoque_disponivel")
+        .select("id,nome,preco,ativo,disponivel,categoria_id,estoque_disponivel,estoque_produto_base_id,estoque_fator")
         .eq("ativo", true).eq("disponivel", true)
         .order("nome", { ascending: true }),
       supabase.from("categorias")
@@ -62,7 +62,13 @@ export default function VendaAvulsaPage() {
     .map(p => ({ ...p, quantidade: quantidades[p.id] })), [produtos, quantidades])
   const total = selecionados.reduce((acc, p) => acc + Number(p.preco) * p.quantidade, 0)
 
-  const limite = p => p.estoque_disponivel == null ? 99 : Math.min(99, Number(p.estoque_disponivel))
+  const baseDe = p => p.estoque_produto_base_id || p.id
+  const fatorDe = p => p.estoque_produto_base_id ? Number(p.estoque_fator) : 1
+  const saldoDe = p => p.estoque_produto_base_id
+    ? (produtos.find(b => b.id === p.estoque_produto_base_id)?.estoque_disponivel ?? 0)
+    : p.estoque_disponivel
+  const consumoOutros = p => selecionados.filter(i => i.id !== p.id && baseDe(i) === baseDe(p)).reduce((n,i) => n + i.quantidade * fatorDe(i),0)
+  const limite = p => saldoDe(p) == null ? 99 : Math.max(0, Math.min(99, Math.floor((Number(saldoDe(p)) - consumoOutros(p)) / fatorDe(p))))
   const estoqueInvalido = selecionados.some(p => p.quantidade > limite(p))
 
   function trocarModalidade(valor) {
@@ -142,7 +148,7 @@ export default function VendaAvulsaPage() {
           lista.length === 0 ? <p className="mt-5 text-slate-400">Nenhum produto encontrado com os filtros selecionados.</p> :
           <div className="mt-4 divide-y divide-slate-800">
             {lista.map(p => <div key={p.id} className="flex items-center justify-between gap-3 py-3">
-              <div className="min-w-0"><p className="font-semibold">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p>{p.estoque_disponivel != null && <p className="text-xs text-slate-400">{p.estoque_disponivel === 0 ? "Esgotado" : `Estoque: ${p.estoque_disponivel} un.`}</p>}</div>
+              <div className="min-w-0"><p className="font-semibold">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p>{saldoDe(p) != null && <p className="text-xs text-slate-400">{limite(p) === 0 ? "Esgotado" : `Disponível: ${limite(p)} ${p.estoque_produto_base_id ? "embalagem(ns)" : "un."}`}</p>}</div>
               <div className="flex shrink-0 items-center gap-2">
                 <button type="button" aria-label={`Remover ${p.nome}`} disabled={salvando || !quantidades[p.id]} onClick={() => alterar(p.id,-1)} className="flex size-10 items-center justify-center rounded-lg border border-slate-700 disabled:opacity-40"><Minus size={17}/></button>
                 <span className="w-6 text-center font-bold">{quantidades[p.id] || 0}</span>
