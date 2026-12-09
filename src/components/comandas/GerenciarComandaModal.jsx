@@ -916,7 +916,18 @@ function ModalObservacao({
   const personalizarAcucar = /caipirinha|caipiroska|caipiro[sç]ca/.test(nome)
   const espetinho = !produto.porcao_extra && (produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria))
   const exigePonto = !produto.porcao_extra && (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
-  const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
+  const categoriaNormalizada = categoria.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  const sugestoes = (() => {
+    if (personalizarAcucar || /drinks?/.test(categoriaNormalizada) || /gin.*tonica/.test(nome)) return ["Sem gelo", "Pouco gelo", "Bastante gelo"]
+    if (/cerveja|chope|chopp|amstel|heineken|brahma|spaten|skol/.test(nome)) return ["Com copo", "Sem copo", "Bem gelada"]
+    if (/refrigerante|coca|guarana|fanta|sprite|agua|suco|monster/.test(nome)) return ["Sem gelo", "Com gelo", "Com limão"]
+    if (espetinho || /espet/.test(categoriaNormalizada)) return ["Sem cebola", "Sem vinagrete", "Sem sal", "Trazer junto com a cerveja"]
+    if (/petisco|porc/.test(categoriaNormalizada) || produto.porcao_extra) return ["Sem cebola", "Sem sal", "Molho à parte"]
+    if (/cald/.test(categoriaNormalizada)) return ["Sem pimenta", "Sem cheiro-verde", "Sem cebola"]
+    if (/sobremesa/.test(categoriaNormalizada)) return ["Servir depois da refeição"]
+    return []
+  })()
+  const exemploObservacao = sugestoes.length ? "Ex.: " + sugestoes.slice(0, 2).map(s => s.toLowerCase()).join(", ") + "..." : "Informe uma observação, se necessário..."
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
@@ -976,13 +987,13 @@ function ModalObservacao({
             onChange={(evento) =>
               aoAlterarObservacao(evento.target.value)
             }
-            placeholder="Ex.: sem cebola, bem passado, sem gelo..."
+            placeholder={exemploObservacao}
             maxLength={250}
             autoFocus
             className="w-full resize-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none placeholder:text-slate-600 focus:border-orange-500"
           />
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          {sugestoes.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
             {sugestoes.map((sugestao) => (
               <button
                 key={sugestao}
@@ -995,7 +1006,7 @@ function ModalObservacao({
                 {sugestao}
               </button>
             ))}
-          </div>
+          </div>}
 
           <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
