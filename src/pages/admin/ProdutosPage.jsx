@@ -23,6 +23,9 @@ const FORMULARIO_INICIAL = {
   ativo: true,
   disponivel: true,
   porcao_extra: false,
+  controlar_estoque: false,
+  estoque_disponivel: "",
+  estoque_minimo: "5",
   escolher_ponto: false,
   escolher_acompanhamento: false,
 }
@@ -115,6 +118,9 @@ export default function ProdutosPage() {
       ativo: produto.ativo ?? true,
       disponivel: produto.disponivel ?? true,
       porcao_extra: produto.porcao_extra ?? false,
+      controlar_estoque: produto.estoque_disponivel != null,
+      estoque_disponivel: String(produto.estoque_disponivel ?? ""),
+      estoque_minimo: String(produto.estoque_minimo ?? 5),
       escolher_ponto: produto.escolher_ponto ?? false,
       escolher_acompanhamento: produto.escolher_acompanhamento ?? false,
     })
@@ -165,6 +171,12 @@ export default function ProdutosPage() {
       return
     }
 
+    const saldo = Number(formulario.estoque_disponivel)
+    const minimo = Number(formulario.estoque_minimo)
+    if (categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos)$/i.test(c.nome.trim())) && formulario.controlar_estoque && (formulario.estoque_disponivel === "" || !Number.isInteger(saldo) || saldo < 0 || saldo > 2147483647 || formulario.estoque_minimo === "" || !Number.isInteger(minimo) || minimo < 0 || minimo > 2147483647)) {
+      setErro("Informe quantidades inteiras válidas para o estoque.")
+      return
+    }
     setSalvando(true)
 
     const dadosProduto = {
@@ -176,6 +188,7 @@ export default function ProdutosPage() {
       ativo: formulario.ativo,
       disponivel: formulario.disponivel,
       porcao_extra: formulario.porcao_extra,
+      ...(categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos)$/i.test(c.nome.trim())) && formulario.controlar_estoque ? { estoque_minimo: minimo, ...(!produtoEditando || produtoEditando.estoque_disponivel == null || saldo !== Number(produtoEditando.estoque_disponivel) ? { estoque_disponivel: saldo } : {}) } : produtoEditando?.estoque_disponivel != null ? { estoque_disponivel: null } : {}),
       escolher_ponto: !formulario.porcao_extra && formulario.escolher_ponto,
       escolher_acompanhamento: !formulario.porcao_extra && formulario.escolher_acompanhamento,
     }
@@ -469,6 +482,7 @@ export default function ProdutosPage() {
                   </div>
 
                   <strong className="text-emerald-300">{formatarMoeda(produto.preco)}</strong>
+                   {produto.estoque_disponivel != null && <span className={produto.estoque_disponivel <= produto.estoque_minimo ? "text-amber-400 text-xs" : "text-slate-400 text-xs"}>Estoque: {produto.estoque_disponivel === 0 ? "Esgotado" : produto.estoque_disponivel + " un."}</span>}
 
                   <div className="min-w-0">
                     {!produto.ativo ? (
@@ -696,6 +710,10 @@ function ModalProduto({
 
           <fieldset className="space-y-3 rounded-xl border border-slate-700 p-4">
             <legend className="px-2 font-semibold text-white">Personalização do pedido</legend>
+            <div className="space-y-3 rounded-xl border border-slate-700 p-3">
+              {categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos)$/i.test(c.nome.trim())) && <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="controlar_estoque" checked={formulario.controlar_estoque} onChange={aoAtualizarCampo}/> Controlar estoque</label>}
+              {categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos)$/i.test(c.nome.trim())) && formulario.controlar_estoque && <><label className="block text-sm text-slate-300">Quantidade disponível<input className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" type="number" min="0" step="1" required name="estoque_disponivel" value={formulario.estoque_disponivel} onChange={aoAtualizarCampo}/></label><label className="block text-sm text-slate-300">Estoque mínimo<input className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" type="number" min="0" step="1" required name="estoque_minimo" value={formulario.estoque_minimo} onChange={aoAtualizarCampo}/></label></>}
+            </div>
             <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="porcao_extra" checked={formulario.porcao_extra} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Porção extra (vendida separadamente pelo preço cadastrado)</label>
             <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_ponto" disabled={formulario.porcao_extra} checked={!formulario.porcao_extra && formulario.escolher_ponto} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar ponto da carne (somente carnes adequadas)</label>
             <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_acompanhamento" disabled={formulario.porcao_extra} checked={!formulario.porcao_extra && formulario.escolher_acompanhamento} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar acompanhamento incluso</label>
