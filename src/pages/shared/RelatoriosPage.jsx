@@ -54,7 +54,7 @@ export default function RelatoriosPage() {
       for (let offset = 0; offset < fechadas.length; offset += 100) {
         const ids = fechadas.slice(offset, offset + 100).map((c) => c.id)
         const resultado = await supabase.from("comanda_itens").select(
-          "id,comanda_id,produto_id,quantidade,preco_unitario,subtotal,produtos(id,nome)"
+          "id,comanda_id,produto_id,quantidade,preco_unitario,subtotal,produtos(id,nome,categoria_id)"
         ).in("comanda_id", ids).limit(1000)
         if (resultado.error) throw resultado.error
         if ((resultado.data ?? []).length === 1000) throw new Error("O volume de itens excedeu o limite desta consulta. Use um período menor.")
@@ -80,6 +80,23 @@ export default function RelatoriosPage() {
 
   const nomes = useMemo(() => new Map(usuarios.map((u) => [u.id, u.nome])), [usuarios])
   const faturamento = useMemo(() => comandas.reduce((n,c) => n + saldo(c),0),[comandas])
+  const porAtividade = useMemo(() => {
+    const grupos = new Map()
+    for (const i of itens) {
+      const grupo = grupos.get(i.comanda_id) ?? { deposito: false, outros: false, desconhecido: false }
+      if (!i.produtos?.categoria_id) grupo.desconhecido = true
+      else if (i.produtos.categoria_id === "0fecd1e1-4340-4417-873a-de8aaade05c2") grupo.deposito = true
+      else grupo.outros = true
+      grupos.set(i.comanda_id, grupo)
+    }
+    const totais = { deposito: 0, espetaria: 0, indefinido: 0 }
+    for (const c of comandas) {
+      const g = grupos.get(c.id)
+      const chave = !g || g.desconhecido || (g.deposito && g.outros) ? "indefinido" : g.deposito ? "deposito" : "espetaria"
+      totais[chave] += saldo(c)
+    }
+    return totais
+  }, [comandas, itens])
   const consumo = useMemo(() => comandas.reduce((n,c) => n + Number(c.subtotal_consumo ?? c.total ?? 0),0),[comandas])
   const acrescimos = useMemo(() => comandas.reduce((n,c) => n + Number(c.total_acrescimos ?? 0),0),[comandas])
   const descontos = useMemo(() => comandas.reduce((n,c) => n + Number(c.total_descontos ?? 0),0),[comandas])
@@ -168,6 +185,11 @@ export default function RelatoriosPage() {
         <Card titulo="Comandas" valor={comandas.length} detalhe="Contas finalizadas" icone={ClipboardList}/>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card titulo="Faturamento · Espetaria" valor={dinheiro(porAtividade.espetaria)} detalhe="Classificação pela categoria atual dos itens" icone={Banknote}/>
+        <Card titulo="Faturamento · Depósito" valor={dinheiro(porAtividade.deposito)} detalhe="Vendas exclusivas da categoria Depósito" icone={ShoppingCart}/>
+        <Card titulo="Misto / não identificado" valor={dinheiro(porAtividade.indefinido)} detalhe="Contas mistas ou sem categoria identificável" icone={ClipboardList}/>
+      </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <article className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
           <h2 className="text-base font-bold">Resumo financeiro</h2>
