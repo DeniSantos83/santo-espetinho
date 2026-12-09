@@ -75,6 +75,8 @@ function DashboardResumo({ setPaginaAtiva }) {
   const [comandas, setComandas] = useState([])
   const [mesas, setMesas] = useState([])
   const [itensHoje, setItensHoje] = useState([])
+  const [estoque, setEstoque] = useState([])
+  const [erroEstoque, setErroEstoque] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState("")
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState(null)
@@ -103,6 +105,7 @@ function DashboardResumo({ setPaginaAtiva }) {
         resultadoComandas,
         resultadoMesas,
         resultadoItens,
+        resultadoEstoque,
       ] = await Promise.all([
         supabase
           .from("comandas")
@@ -135,12 +138,15 @@ function DashboardResumo({ setPaginaAtiva }) {
           `)
           .gte("criado_em", inicio)
           .lt("criado_em", fim),
+        supabase.from("produtos").select("id,nome,estoque_disponivel,estoque_minimo,categorias(nome)").eq("ativo", true).not("estoque_disponivel", "is", null).order("estoque_disponivel"),
       ])
 
       if (resultadoComandas.error) throw resultadoComandas.error
       if (resultadoMesas.error) throw resultadoMesas.error
       if (resultadoItens.error) throw resultadoItens.error
 
+      setErroEstoque(Boolean(resultadoEstoque.error))
+      if (!resultadoEstoque.error) setEstoque(resultadoEstoque.data ?? [])
       setComandas(resultadoComandas.data ?? [])
       setMesas(resultadoMesas.data ?? [])
       setItensHoje(resultadoItens.data ?? [])
@@ -152,6 +158,9 @@ function DashboardResumo({ setPaginaAtiva }) {
       setCarregando(false)
     }
   }
+
+  const esgotados = estoque.filter(p => p.estoque_disponivel === 0)
+  const baixos = estoque.filter(p => p.estoque_disponivel > 0 && p.estoque_disponivel <= p.estoque_minimo)
 
   const comandasAbertas = useMemo(
     () => comandas.filter((comanda) => comanda.status === "aberta"),
@@ -331,6 +340,24 @@ function DashboardResumo({ setPaginaAtiva }) {
           tipo="item"
         />
       </div>
+
+      <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="flex items-center gap-2 text-lg font-bold"><Package size={20} className="text-orange-400"/> Estoque · Bebidas e espetinhos</h3>
+          <button type="button" onClick={() => setPaginaAtiva("produtos")} className="text-sm font-semibold text-orange-400">Gerenciar produtos</button>
+        </div>
+        {erroEstoque ? <p className="mt-3 text-red-300">Não foi possível atualizar o estoque.</p> : <>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl bg-slate-800 p-3"><p className="text-sm text-slate-400">Monitorados</p><strong className="text-2xl">{estoque.length}</strong></div>
+            <div className="rounded-xl bg-amber-500/10 p-3"><p className="text-sm text-amber-300">Estoque baixo</p><strong className="text-2xl text-amber-300">{baixos.length}</strong></div>
+            <div className="rounded-xl bg-red-500/10 p-3"><p className="text-sm text-red-300">Esgotados</p><strong className="text-2xl text-red-300">{esgotados.length}</strong></div>
+          </div>
+          <div className="mt-3 divide-y divide-slate-800">
+            {[...esgotados, ...baixos].map(p => <div key={p.id} className="flex items-center justify-between gap-3 py-3"><div><p className="font-semibold">{p.nome}</p><p className="text-xs text-slate-400">{p.categorias?.nome} · mínimo: {p.estoque_minimo}</p></div><strong className={p.estoque_disponivel === 0 ? "text-red-300" : "text-amber-300"}>{p.estoque_disponivel === 0 ? "Esgotado" : p.estoque_disponivel + " un."}</strong></div>)}
+            {!esgotados.length && !baixos.length && <p className="py-3 text-sm text-slate-400">{estoque.length ? "Nenhum produto precisa de reposição." : "Nenhum produto com controle de estoque ativo."}</p>}
+          </div>
+        </>}
+      </section>
 
       <div className="mt-6 grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
         <div className="rounded-2xl border border-slate-800 bg-slate-900">
