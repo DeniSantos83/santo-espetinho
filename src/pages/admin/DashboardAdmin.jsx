@@ -343,7 +343,7 @@ function DashboardResumo({ setPaginaAtiva }) {
 
       <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="flex items-center gap-2 text-lg font-bold"><Package size={20} className="text-orange-400"/> Estoque · Bebidas e espetinhos</h3>
+          <h3 className="flex items-center gap-2 text-lg font-bold"><Package size={20} className="text-orange-400"/> Estoque · Bebidas, espetinhos e depósito</h3>
           <button type="button" onClick={() => setPaginaAtiva("produtos")} className="text-sm font-semibold text-orange-400">Gerenciar produtos</button>
         </div>
         {erroEstoque ? <p className="mt-3 text-red-300">Não foi possível atualizar o estoque.</p> : <>
