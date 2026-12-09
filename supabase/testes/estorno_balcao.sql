@@ -12,8 +12,9 @@ grant select,insert,update on public.comandas,public.comanda_itens,public.pagame
 \ir ../estoque_estorno_proposta.sql
 \ir ../migrations/20261202_venda_avulsa.sql
 create trigger debito_teste before insert or update of quantidade on public.comanda_itens for each row execute function app_private.debitar_estoque_item();
+\ir ../estoque_remocao_proposta.sql
 begin;
-do $$ declare m uuid; begin
+do $ declare m uuid; begin
  select id into strict m from app_private.estoque_movimentacoes where tipo='saida';
  perform app_private.estornar_saida_estoque(m,24,'teste');
  begin
@@ -52,5 +53,10 @@ do $$ begin
  if (select count(*) from public.comandas where tipo_venda='avulsa') <> 1 then raise exception 'Venda rejeitada deixou comanda'; end if;
  if (select count(*) from public.pagamentos) <> 1 then raise exception 'Venda rejeitada deixou pagamento'; end if;
 end $$;
--- Validar remoção real de item com devolução integral e sem devolução.
-\ir ../estoque_remocao_proposta.sql
+do $$ declare i uuid; begin
+ select id into strict i from public.comanda_itens;
+ perform app_private.remover_item_com_estoque(i,2,true,'devolução integral');
+ if exists(select 1 from public.comanda_itens where id=i) then raise exception 'Item não removido'; end if;
+ if (select estoque_disponivel from public.produtos where id='00000000-0000-0000-0000-000000000021') <> 215 then raise exception 'Devolução integral incorreta'; end if;
+end $$;
+rollback;
