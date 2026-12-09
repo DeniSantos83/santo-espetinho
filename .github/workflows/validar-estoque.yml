@@ -48,3 +48,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/testes/reposicao_assert.sql
           bash supabase/testes/reposicao_concorrencia.sh
           bash supabase/testes/venda_concorrencia.sh
+          psql -v ON_ERROR_STOP=1 -f supabase/testes/estorno_balcao.sql
