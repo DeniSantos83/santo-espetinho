@@ -917,9 +917,11 @@ function ModalObservacao({
   const [quantidade, setQuantidade] = useState(1)
   const [ponto, setPonto] = useState("")
   const [acompanhamento, setAcompanhamento] = useState("Vinagrete + farofa")
+  const [saborBebida, setSaborBebida] = useState("")
   const [tipoAcucar, setTipoAcucar] = useState("Padrão de açúcar")
   const nome = produto.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   const categoria = (produto.categorias?.nome || "").toLowerCase()
+  const saboresBebida = /refrigerante.*lata/.test(nome) ? ["Coca-Cola", "Coca-Zero", "Guaraná", "Guaraná Zero", "Fanta"] : /^suco(?:s)?(?:\s|$)/.test(nome) ? ["Maracujá", "Goiaba", "Laranja", "Acerola"] : []
   const personalizarAcucar = /caipirinha|caipiroska|caipiro[sç]ca/.test(nome)
   const espetinho = !produto.porcao_extra && (produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria))
   const exigePonto = !produto.porcao_extra && (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
@@ -961,13 +963,19 @@ function ModalObservacao({
 
         <form onSubmit={evento => {
           evento.preventDefault()
-          if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto)) return
-          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, personalizarAcucar && "Açúcar: " + tipoAcucar, observacao.trim()].filter(Boolean).join(" | ")
+          if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto) || (saboresBebida.length > 0 && !saboresBebida.includes(saborBebida))) return
+          const detalhes = [saboresBebida.length > 0 && "Sabor: " + saborBebida, exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, personalizarAcucar && "Açúcar: " + tipoAcucar, observacao.trim()].filter(Boolean).join(" | ")
           aoConfirmar(evento, detalhes || null, quantidade)
         }} className="space-y-3 p-5">
           <label className="block text-sm text-slate-300">Quantidade
             <input type="number" min="1" max={produto.estoque_disponivel == null ? 99 : Math.min(99, Number(produto.estoque_disponivel))} required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
           </label>
+          {saboresBebida.length > 0 && <label className="block text-sm text-slate-300">Escolha a bebida
+            <select required value={saborBebida} onChange={e=>setSaborBebida(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+              <option value="">Selecione uma opção</option>
+              {saboresBebida.map(v=><option key={v} value={v}>{v}</option>)}
+            </select>
+          </label>}
           {personalizarAcucar && <label className="block text-sm text-slate-300">Preparação do açúcar
             <select required value={tipoAcucar} onChange={e=>setTipoAcucar(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
               {["Sem açúcar","Padrão de açúcar","Adoçante"].map(opcao=><option key={opcao} value={opcao}>{opcao}</option>)}
