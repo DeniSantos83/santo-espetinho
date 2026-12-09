@@ -910,8 +910,10 @@ function ModalObservacao({
   const [quantidade, setQuantidade] = useState(1)
   const [ponto, setPonto] = useState("")
   const [acompanhamento, setAcompanhamento] = useState("Vinagrete + farofa")
+  const [tipoAcucar, setTipoAcucar] = useState("Padrão de açúcar")
   const nome = produto.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   const categoria = (produto.categorias?.nome || "").toLowerCase()
+  const personalizarAcucar = /caipirinha|caipiroska|caipiro[sç]ca/.test(nome)
   const espetinho = !produto.porcao_extra && (produto.escolher_acompanhamento ?? /espet/.test(nome + " " + categoria))
   const exigePonto = !produto.porcao_extra && (produto.escolher_ponto ?? (espetinho && /picanha|cupim|carne|alcatra|file|maminha|contra|bovino/.test(nome))) && !/frango|porco|suino|linguica/.test(nome)
   const sugestoes = ["Sem cebola", "Sem vinagrete", "Sem gelo", "Trazer junto com a cerveja"]
@@ -942,12 +944,17 @@ function ModalObservacao({
         <form onSubmit={evento => {
           evento.preventDefault()
           if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || (exigePonto && !ponto)) return
-          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, observacao.trim()].filter(Boolean).join(" | ")
+          const detalhes = [exigePonto && "Ponto: " + ponto, espetinho && "Acompanhamento: " + acompanhamento, personalizarAcucar && "Açúcar: " + tipoAcucar, observacao.trim()].filter(Boolean).join(" | ")
           aoConfirmar(evento, detalhes || null, quantidade)
         }} className="space-y-3 p-5">
           <label className="block text-sm text-slate-300">Quantidade
             <input type="number" min="1" max="99" required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
           </label>
+          {personalizarAcucar && <label className="block text-sm text-slate-300">Preparação do açúcar
+            <select required value={tipoAcucar} onChange={e=>setTipoAcucar(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
+              {["Sem açúcar","Padrão de açúcar","Adoçante"].map(opcao=><option key={opcao} value={opcao}>{opcao}</option>)}
+            </select>
+          </label>}
           {exigePonto && <label className="block text-sm text-slate-300">Ponto da carne
             <select required value={ponto} onChange={e=>setPonto(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">
               <option value="">Selecione o ponto</option>
