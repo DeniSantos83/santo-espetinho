@@ -13,6 +13,7 @@ import {
   Utensils,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
+import EntradaEstoque from "../../components/EntradaEstoque"
 
 const FORMULARIO_INICIAL = {
   nome: "",
@@ -33,6 +34,7 @@ const FORMULARIO_INICIAL = {
 }
 
 export default function ProdutosPage() {
+  const [entradaAberta, setEntradaAberta] = useState(false)
   const [produtos, setProdutos] = useState([])
   const [categorias, setCategorias] = useState([])
   const [formulario, setFormulario] = useState(FORMULARIO_INICIAL)
@@ -370,6 +372,7 @@ export default function ProdutosPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button type="button" aria-expanded={entradaAberta} onClick={() => setEntradaAberta(v => !v)} className="rounded-xl border border-orange-500 px-4 py-3 font-semibold">{entradaAberta ? "Ocultar reposição" : "Entrada de mercadorias"}</button>
           <button
             type="button"
             onClick={carregarDados}
@@ -395,6 +398,7 @@ export default function ProdutosPage() {
         </div>
       </div>
 
+      {entradaAberta && <div className="mt-6"><EntradaEstoque produtos={produtos} onSuccess={carregarDados} /></div>}
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <CardResumo titulo="Disponíveis para pedido" valor={quantidadeDisponiveis} destaque="text-emerald-300" />
         <CardResumo titulo="Indisponíveis temporariamente" valor={quantidadeIndisponiveis} destaque="text-amber-300" />
