@@ -32,7 +32,7 @@ export default function VendaAvulsaPage() {
     const [resultadoProdutos, resultadoCategorias] = await Promise.all([
       supabase.from("produtos")
         .select("id,nome,preco,ativo,disponivel,categoria_id,estoque_disponivel,estoque_produto_base_id,estoque_fator")
-        .eq("ativo", true).eq("disponivel", true)
+        .eq("ativo", true)
         .order("nome", { ascending: true }),
       supabase.from("categorias")
         .select("id,nome")
@@ -51,6 +51,7 @@ export default function VendaAvulsaPage() {
   useEffect(() => { carregar() }, [])
 
   const lista = useMemo(() => produtos.filter(p => {
+    if (p.disponivel !== true) return false
     const correspondeNome = p.nome.toLocaleLowerCase("pt-BR")
       .includes(busca.trim().toLocaleLowerCase("pt-BR"))
     const correspondeCategoria = categoriaSelecionada === "todas"

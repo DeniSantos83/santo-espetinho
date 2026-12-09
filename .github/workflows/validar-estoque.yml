@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: teste
           POSTGRES_DB: estoque_teste
@@ -49,3 +49,6 @@ jobs:
           bash supabase/testes/reposicao_concorrencia.sh
           bash supabase/testes/venda_concorrencia.sh
           psql -v ON_ERROR_STOP=1 -f supabase/testes/estorno_balcao.sql
+          createdb estoque_comandas_teste
+          bash supabase/montar_migracao_estoque.sh > supabase/testes/migracao_estoque_gerada.sql
+          psql -d estoque_comandas_teste -v ON_ERROR_STOP=1 -f supabase/testes/comandas_estoque.sql

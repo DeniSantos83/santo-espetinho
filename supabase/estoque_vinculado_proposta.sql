@@ -7,7 +7,9 @@ alter table public.produtos
  (estoque_produto_base_id is null and estoque_fator=1)
  or (estoque_produto_base_id is not null and estoque_produto_base_id<>id
  and estoque_fator between 1 and 10000 and estoque_disponivel is null
- and categoria_id is not null and categoria_id='0fecd1e1-4340-4417-873a-de8aaade05c2'));
+ and categoria_id is not null and categoria_id in (
+ '5e5a2f29-bcf2-4174-be73-8ae83a742fec','6f19169c-3f71-4284-acbf-46515d28f3f0','0fecd1e1-4340-4417-873a-de8aaade05c2'
+ )));
 create index produtos_estoque_base_idx on public.produtos(estoque_produto_base_id);
 -- A configuração permanece bloqueada até a implementação conjunta
 -- da validação de vínculos, débito transacional e estorno.
