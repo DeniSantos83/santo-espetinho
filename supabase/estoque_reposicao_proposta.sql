@@ -1,7 +1,7 @@
 -- Homologação: aplicar somente após estoque_vinculado_proposta e estoque_movimentacoes_proposta.
 begin;
 alter table app_private.estoque_movimentacoes add column requisicao_id uuid unique;
-create or replace function public.registrar_entrada_estoque(
+create function app_private.registrar_entrada_estoque(
  p_produto_id uuid, p_quantidade integer, p_fator integer, p_requisicao_id uuid, p_motivo text default null
 ) returns jsonb
 language plpgsql security definer set search_path = ''
@@ -42,6 +42,15 @@ begin
  returning id into v_movimento;
  return jsonb_build_object('id',v_movimento,'saldo_anterior',v_anterior,'saldo_posterior',v_posterior,'quantidade_fisica',v_total);
 end;
+$$;
+grant usage on schema app_private to authenticated;
+revoke all on function app_private.registrar_entrada_estoque(uuid,integer,integer,uuid,text) from public,anon,authenticated;
+grant execute on function app_private.registrar_entrada_estoque(uuid,integer,integer,uuid,text) to authenticated;
+
+create function public.registrar_entrada_estoque(
+ p_produto_id uuid, p_quantidade integer, p_fator integer, p_requisicao_id uuid, p_motivo text default null
+) returns jsonb language sql security invoker set search_path='' as $$
+ select app_private.registrar_entrada_estoque(p_produto_id,p_quantidade,p_fator,p_requisicao_id,p_motivo);
 $$;
 revoke all on function public.registrar_entrada_estoque(uuid,integer,integer,uuid,text) from public,anon,authenticated;
 grant execute on function public.registrar_entrada_estoque(uuid,integer,integer,uuid,text) to authenticated;

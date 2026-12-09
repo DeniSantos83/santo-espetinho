@@ -26,7 +26,7 @@ create trigger aa_proteger_mutacao_item before insert or update or delete on pub
  for each row execute function app_private.proteger_mutacao_item();
 
 -- O perfil helper retorna NULL para usuários inativos ou sem vínculo.
-create or replace function public.definir_disponibilidade_produto(p_id uuid,p_disponivel boolean)
+create function app_private.definir_disponibilidade_produto(p_id uuid,p_disponivel boolean)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or coalesce(app_private.perfil_atual(),'') not in ('admin','gerente') then
@@ -38,6 +38,13 @@ begin
  update public.produtos set disponivel=p_disponivel where id=p_id;
  return found;
 end; $$;
+revoke all on function app_private.definir_disponibilidade_produto(uuid,boolean) from public,anon,authenticated;
+grant execute on function app_private.definir_disponibilidade_produto(uuid,boolean) to authenticated;
+
+create or replace function public.definir_disponibilidade_produto(p_id uuid,p_disponivel boolean)
+returns boolean language sql security invoker set search_path='' as $$
+ select app_private.definir_disponibilidade_produto(p_id,p_disponivel);
+$$;
 revoke all on function public.definir_disponibilidade_produto(uuid,boolean) from public,anon,authenticated;
 grant execute on function public.definir_disponibilidade_produto(uuid,boolean) to authenticated;
 

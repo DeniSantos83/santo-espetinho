@@ -1,6 +1,6 @@
 -- Aplicar após estoque_movimentacoes_proposta.sql em homologação.
 begin;
-create or replace function public.listar_movimentacoes_estoque(p_produto_id uuid default null)
+create function app_private.listar_movimentacoes_estoque(p_produto_id uuid default null)
 returns table(id uuid, produto text, tipo text, quantidade_fisica bigint, saldo_anterior integer, saldo_posterior integer, operador text, motivo text, criado_em timestamptz)
 language plpgsql security definer set search_path = ''
 as $$
@@ -13,6 +13,14 @@ begin
  where p_produto_id is null or m.produto_base_id=p_produto_id
  order by m.criado_em desc,m.id desc limit 100;
 end;
+$$;
+revoke all on function app_private.listar_movimentacoes_estoque(uuid) from public,anon,authenticated;
+grant execute on function app_private.listar_movimentacoes_estoque(uuid) to authenticated;
+
+create function public.listar_movimentacoes_estoque(p_produto_id uuid default null)
+returns table(id uuid, produto text, tipo text, quantidade_fisica bigint, saldo_anterior integer, saldo_posterior integer, operador text, motivo text, criado_em timestamptz)
+language sql security invoker set search_path='' as $$
+ select * from app_private.listar_movimentacoes_estoque(p_produto_id);
 $$;
 revoke all on function public.listar_movimentacoes_estoque(uuid) from public,anon,authenticated;
 grant execute on function public.listar_movimentacoes_estoque(uuid) to authenticated;
