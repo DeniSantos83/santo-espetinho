@@ -132,8 +132,8 @@ export default function GerenciarComandaModal({
         throw resultadoComandas.error
       }
 
-      setProdutos(resultadoProdutos.data ?? [])
-      setCategorias(resultadoCategorias.data ?? [])
+      setProdutos((resultadoProdutos.data ?? []).filter(p => p.categoria_id !== "0fecd1e1-4340-4417-873a-de8aaade05c2"))
+      setCategorias((resultadoCategorias.data ?? []).filter(c => c.id !== "0fecd1e1-4340-4417-873a-de8aaade05c2"))
       setItens(resultadoItens.data ?? [])
       setOutrasComandas(resultadoComandas.data ?? [])
     } catch (erroCarregamento) {
