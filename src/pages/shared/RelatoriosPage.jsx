@@ -41,7 +41,7 @@ export default function RelatoriosPage() {
       const fim = new Date(`${dataFinal}T00:00:00`)
       fim.setDate(fim.getDate() + 1)
       const consultas = [
-        supabase.from("comandas").select("id,cliente,usuario_id,garcom_id,status,fechada_em,total,total_final,subtotal_consumo,total_acrescimos,total_descontos,forma_pagamento")
+        supabase.from("comandas").select("id,cliente,usuario_id,garcom_id,status,fechada_em,total,total_final,subtotal_consumo,total_acrescimos,total_descontos,forma_pagamento,modalidade_venda")
           .eq("status", "fechada").gte("fechada_em", inicio.toISOString()).lt("fechada_em", fim.toISOString())
           .order("fechada_em", { ascending: false }).limit(1000),
         supabase.from("usuarios").select("id,nome").limit(1000),
@@ -92,7 +92,7 @@ export default function RelatoriosPage() {
     const totais = { deposito: 0, espetaria: 0, indefinido: 0 }
     for (const c of comandas) {
       const g = grupos.get(c.id)
-      const chave = !g || g.desconhecido || (g.deposito && g.outros) ? "indefinido" : g.deposito ? "deposito" : "espetaria"
+      const chave = c.modalidade_venda ?? (!g || g.desconhecido || (g.deposito && g.outros) ? "indefinido" : g.deposito ? "deposito" : "espetaria")
       totais[chave] += saldo(c)
     }
     return totais
@@ -186,8 +186,8 @@ export default function RelatoriosPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card titulo="Faturamento · Espetaria" valor={dinheiro(porAtividade.espetaria)} detalhe="Classificação pela categoria atual dos itens" icone={Banknote}/>
-        <Card titulo="Faturamento · Depósito" valor={dinheiro(porAtividade.deposito)} detalhe="Vendas exclusivas da categoria Depósito" icone={ShoppingCart}/>
+        <Card titulo="Faturamento · Espetaria" valor={dinheiro(porAtividade.espetaria)} detalhe="Modalidade registrada ou categoria histórica estimada" icone={Banknote}/>
+        <Card titulo="Faturamento · Depósito" valor={dinheiro(porAtividade.deposito)} detalhe="Modalidade registrada ou categoria histórica estimada" icone={ShoppingCart}/>
         <Card titulo="Misto / não identificado" valor={dinheiro(porAtividade.indefinido)} detalhe="Contas mistas ou sem categoria identificável" icone={ClipboardList}/>
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
