@@ -36,4 +36,20 @@ do $$ declare c uuid; d uuid; begin
  update public.comanda_itens set comanda_id=d where comanda_id=c;
  if (select estoque_disponivel from public.produtos where id='00000000-0000-0000-0000-000000000021') <> 191 then raise exception 'Transferência alterou saldo'; end if;
 end $$;
+-- Venda com estoque insuficiente deve reverter inclusive os itens anteriores.
+set local role authenticated;
+do $$ begin
+ begin
+  perform public.registrar_venda_avulsa('[{"produto_id":"00000000-0000-0000-0000-000000000021","quantidade":1},{"produto_id":"00000000-0000-0000-0000-000000000022","quantidade":99}]','pix');
+  raise exception 'Venda acima do estoque aceita';
+ exception when raise_exception then
+  if sqlerrm not like 'Estoque insuficiente:%' then raise; end if;
+ end;
+end $$;
+reset role;
+do $$ begin
+ if (select estoque_disponivel from public.produtos where id='00000000-0000-0000-0000-000000000021') <> 191 then raise exception 'Venda rejeitada alterou estoque'; end if;
+ if (select count(*) from public.comandas where tipo_venda='avulsa') <> 1 then raise exception 'Venda rejeitada deixou comanda'; end if;
+ if (select count(*) from public.pagamentos) <> 1 then raise exception 'Venda rejeitada deixou pagamento'; end if;
+end $$;
 rollback;
