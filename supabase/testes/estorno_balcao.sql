@@ -52,4 +52,5 @@ do $$ begin
  if (select count(*) from public.comandas where tipo_venda='avulsa') <> 1 then raise exception 'Venda rejeitada deixou comanda'; end if;
  if (select count(*) from public.pagamentos) <> 1 then raise exception 'Venda rejeitada deixou pagamento'; end if;
 end $$;
-rollback;
+-- Validar remoção real de item com devolução integral e sem devolução.
+\ir ../estoque_remocao_proposta.sql
