@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Package, RefreshCw, Search, CheckCircle2, AlertTriangle, X, SlidersHorizontal } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import EntradaEstoque from "../../components/EntradaEstoque"
+import HistoricoEstoque from "../../components/HistoricoEstoque"
 
 const reais = (value) => Number(value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
 export default function DisponibilidadeProdutosPage() {
+  const [historicoAberto, setHistoricoAberto] = useState(false)
+  const [revisaoEstoque, setRevisaoEstoque] = useState(0)
   const [entradaAberta, setEntradaAberta] = useState(false)
   const [produtos, setProdutos] = useState([])
   const [categorias, setCategorias] = useState([])
@@ -118,7 +121,9 @@ export default function DisponibilidadeProdutosPage() {
       </div>
 
       <button type="button" aria-expanded={entradaAberta} onClick={() => setEntradaAberta(v => !v)} className="rounded-xl border border-orange-500 px-4 py-3 font-semibold">{entradaAberta ? "Ocultar reposição" : "Entrada de mercadorias"}</button>
-      {entradaAberta && <EntradaEstoque produtos={produtos} onSuccess={() => carregar()} />}
+      {entradaAberta && <EntradaEstoque produtos={produtos} onSuccess={async () => { setRevisaoEstoque(v => v+1); await carregar() }} />}
+      <div className="mt-3"><button type="button" aria-expanded={historicoAberto} onClick={() => setHistoricoAberto(v => !v)} className="rounded-xl border border-slate-500/40 px-4 py-3 font-semibold">{historicoAberto ? "Ocultar histórico" : "Histórico de estoque"}</button></div>
+      {historicoAberto && <HistoricoEstoque produtos={produtos} revisao={revisaoEstoque} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Indicador titulo="No cardápio" valor={produtos.length} tom="slate" />
         <Indicador titulo="Disponíveis" valor={disponiveis} tom="emerald" />
