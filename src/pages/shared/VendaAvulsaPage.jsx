@@ -3,6 +3,7 @@ import { Minus, Plus, RefreshCw, ShoppingCart } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import InfinitePayPayment from "../../components/pagamentos/InfinitePayPayment"
 
+const depositoId = "0fecd1e1-4340-4417-873a-de8aaade05c2"
 const moeda = (valor) => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 const meios = [
   { value: "pix", label: "Pix" },
@@ -12,6 +13,7 @@ const meios = [
 ]
 
 export default function VendaAvulsaPage() {
+  const [modalidade, setModalidade] = useState("espetaria")
   const [produtos, setProdutos] = useState([])
   const [categorias, setCategorias] = useState([])
   const [categoriaSelecionada, setCategoriaSelecionada] = useState("todas")
@@ -53,8 +55,8 @@ export default function VendaAvulsaPage() {
       .includes(busca.trim().toLocaleLowerCase("pt-BR"))
     const correspondeCategoria = categoriaSelecionada === "todas"
       || p.categoria_id === categoriaSelecionada
-    return correspondeNome && correspondeCategoria
-  }), [produtos, busca, categoriaSelecionada])
+    return correspondeNome && correspondeCategoria && (modalidade === "deposito" ? p.categoria_id === depositoId : p.categoria_id !== depositoId)
+  }), [produtos, busca, categoriaSelecionada, modalidade])
   const selecionados = useMemo(() => produtos
     .filter(p => (quantidades[p.id] ?? 0) > 0)
     .map(p => ({ ...p, quantidade: quantidades[p.id] })), [produtos, quantidades])
@@ -62,6 +64,15 @@ export default function VendaAvulsaPage() {
 
   const limite = p => p.estoque_disponivel == null ? 99 : Math.min(99, Number(p.estoque_disponivel))
   const estoqueInvalido = selecionados.some(p => p.quantidade > limite(p))
+
+  function trocarModalidade(valor) {
+    if (valor === modalidade || salvando || aguardandoInfinitePay) return
+    if (selecionados.length && !window.confirm("Limpar os itens selecionados e trocar a modalidade?")) return
+    setQuantidades({})
+    setCategoriaSelecionada("todas")
+    setBusca("")
+    setModalidade(valor)
+  }
 
   function alterar(id, delta) {
     const produto = produtos.find(p => p.id === id)
@@ -103,6 +114,7 @@ export default function VendaAvulsaPage() {
       <h1 className="mt-2 text-3xl font-bold">Venda de balcão</h1>
       <p className="mt-2 text-sm text-slate-400">Sem mesa nem cliente. Registre somente após receber o pagamento.</p>
     </header>
+    <div className="grid grid-cols-2 gap-2" aria-label="Modalidade de venda">{[["espetaria","Espetaria"],["deposito","Depósito"]].map(([valor,rotulo]) => <button key={valor} type="button" disabled={salvando || aguardandoInfinitePay} aria-pressed={modalidade === valor} onClick={() => trocarModalidade(valor)} className={`rounded-xl border p-3 font-bold ${modalidade === valor ? "border-orange-500 bg-orange-600" : "border-slate-700 bg-slate-900"}`}>{rotulo}</button>)}</div>
     {erro && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-red-200">{erro}</div>}
     {mensagem && <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-4 text-emerald-200">{mensagem}</div>}
     <div className="grid gap-5 lg:grid-cols-[1fr_350px]">
@@ -117,7 +129,7 @@ export default function VendaAvulsaPage() {
             className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${categoriaSelecionada === "todas" ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
             Todos
           </button>
-          {categorias.map(categoria => (
+          {categorias.filter(c => modalidade === "deposito" ? c.id === depositoId : c.id !== depositoId).map(categoria => (
             <button key={categoria.id} type="button" onClick={() => setCategoriaSelecionada(categoria.id)}
               aria-pressed={categoriaSelecionada === categoria.id}
               className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${categoriaSelecionada === categoria.id ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
@@ -140,7 +152,7 @@ export default function VendaAvulsaPage() {
           </div>}
       </div>
       <form onSubmit={registrar} className="h-fit space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><ShoppingCart size={21}/> Resumo da venda</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold"><ShoppingCart size={21}/> Resumo da venda · {modalidade === "deposito" ? "Depósito" : "Espetaria"}</h2>
         {selecionados.length === 0 ? <p className="text-sm text-slate-400">Selecione os produtos.</p> :
           <div className="space-y-2">{selecionados.map(p => <div key={p.id} className="flex justify-between gap-2 text-sm"><span>{p.quantidade}× {p.nome}</span><strong>{moeda(p.quantidade * Number(p.preco))}</strong></div>)}</div>}
         <div className="flex items-center justify-between border-t border-slate-700 pt-4"><span>Total</span><strong className="text-2xl text-emerald-300">{moeda(total)}</strong></div>
