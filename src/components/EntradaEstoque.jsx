@@ -11,12 +11,22 @@ export default function EntradaEstoque({ produtos = [], onSuccess }) {
   const [erro, setErro] = useState("")
   const [resultado, setResultado] = useState(null)
   const lock = useRef(false)
-  const pendente = useRef(null)
   const chave = useRef(null)
   const [recuperada, setRecuperada] = useState(null)
   const [pronto, setPronto] = useState(false)
   useEffect(() => {
     let ativo = true
+    function sincronizar(evento) {
+      if (evento.storageArea !== localStorage || (evento.key !== chave.current && evento.key !== null)) return
+      try {
+        const salvo = localStorage.getItem(chave.current)
+        setRecuperada(salvo ? lerRegistro(salvo) : null)
+      } catch {
+        setErro("Não foi possível ler a entrada pendente.")
+        setPronto(false)
+      }
+    }
+    window.addEventListener("storage", sincronizar)
     async function recuperar() {
       try {
         const { data, error } = await supabase.auth.getUser()
@@ -24,17 +34,19 @@ export default function EntradaEstoque({ produtos = [], onSuccess }) {
         if (!ativo) return
         chave.current = "espetaria:entrada-pendente:v1:" + data.user.id
         const salvo = localStorage.getItem(chave.current)
-        if (salvo) {
-          const registro = JSON.parse(salvo)
-          if (!registro.id || !registro.assinatura) throw new Error("Registro local inválido")
-          pendente.current = registro
-          setRecuperada(registro)
+        if (salvo) setRecuperada(lerRegistro(salvo))
+        if (!navigator.locks) {
+          setErro("Abra a entrada de mercadorias em um navegador com suporte à sincronização entre abas.")
+          return
         }
         setPronto(true)
       } catch { if (ativo) setErro("Não foi possível recuperar a operação pendente. Verifique a sessão e o armazenamento do navegador.") }
     }
     recuperar()
-    return () => { ativo = false }
+    return () => {
+      ativo = false
+      window.removeEventListener("storage", sincronizar)
+    }
   }, [])
   const elegiveis = produtos.filter(p => p.ativo && p.estoque_disponivel != null && !p.estoque_produto_base_id)
   const produto = elegiveis.find(p => p.id === id)
@@ -51,26 +63,49 @@ export default function EntradaEstoque({ produtos = [], onSuccess }) {
     setErro("")
     setResultado(null)
     try {
-      const payload = recuperada ? JSON.parse(recuperada.assinatura) : { p_produto_id: id, p_quantidade: q, p_fator: f, p_motivo: [tipo, motivo.trim()].filter(Boolean).join(" — ") }
-      const assinatura = JSON.stringify(payload)
-      const salvo = localStorage.getItem(chave.current)
-      if (salvo) pendente.current = JSON.parse(salvo)
-      if (pendente.current && pendente.current.assinatura !== assinatura) {
-        setRecuperada(pendente.current)
-        throw new Error("Resolva a operação anterior")
+      const confirmado = await navigator.locks.request(chave.current, { ifAvailable: true }, async (bloqueio) => {
+        if (!bloqueio) {
+          setErro("Uma entrada está em andamento em outra aba.")
+          return
+        }
+
+        const salvo = localStorage.getItem(chave.current)
+        const pendente = salvo ? lerRegistro(salvo) : null
+        if (pendente?.id !== recuperada?.id) {
+          setRecuperada(pendente)
+          setErro(pendente ? "Revise a entrada pendente antes de confirmar." : "A entrada pendente foi resolvida em outra aba.")
+          return
+        }
+
+        const payload = pendente ? JSON.parse(pendente.assinatura) : {
+          p_produto_id: id,
+          p_quantidade: q,
+          p_fator: f,
+          p_motivo: [tipo, motivo.trim()].filter(Boolean).join(" — "),
+        }
+        const registro = pendente ?? { assinatura: JSON.stringify(payload), id: crypto.randomUUID() }
+        localStorage.setItem(chave.current, JSON.stringify(registro))
+        setRecuperada(registro)
+        const { data, error } = await supabase.rpc("registrar_entrada_estoque", { ...payload, p_requisicao_id: registro.id })
+        if (error) {
+          if (error.code === "P0001") {
+            localStorage.removeItem(chave.current)
+            setRecuperada(null)
+            setErro(error.message)
+            return
+          }
+          throw error
+        }
+        localStorage.removeItem(chave.current)
+        setRecuperada(null)
+        setResultado(data)
+        setQuantidade("1")
+        setMotivo("")
+        return true
+      })
+      if (confirmado) {
+        try { await onSuccess?.() } catch { setErro("Atualize a lista para consultar o saldo.") }
       }
-      if (!pendente.current) pendente.current = { assinatura, id: crypto.randomUUID() }
-      localStorage.setItem(chave.current, JSON.stringify(pendente.current))
-      setRecuperada(pendente.current)
-      const { data, error } = await supabase.rpc("registrar_entrada_estoque", { ...payload, p_requisicao_id: pendente.current.id })
-      if (error) throw error
-      localStorage.removeItem(chave.current)
-      pendente.current = null
-      setRecuperada(null)
-      setResultado(data)
-      setQuantidade("1")
-      setMotivo("")
-      try { await onSuccess?.() } catch { setErro("Entrada registrada. Atualize a lista para consultar o saldo.") }
     } catch (e) {
       console.error(e)
       setErro("Não foi possível confirmar a entrada. Consulte o saldo e o histórico antes de tentar novamente.")
@@ -98,4 +133,14 @@ export default function EntradaEstoque({ produtos = [], onSuccess }) {
       <button disabled={!pronto || (!valido && !recuperada) || salvando} className="rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white disabled:opacity-50" type="submit">{salvando ? "Registrando..." : recuperada ? "Confirmar operação pendente" : "Confirmar entrada"}</button>
     </form>
   )
+}
+
+function lerRegistro(salvo) {
+  const registro = JSON.parse(salvo)
+  const payload = JSON.parse(registro.assinatura)
+  if (typeof registro.id !== "string" || typeof payload.p_produto_id !== "string" ||
+      !Number.isInteger(payload.p_quantidade) || !Number.isInteger(payload.p_fator)) {
+    throw new Error("Registro local inválido")
+  }
+  return registro
 }
