@@ -46,3 +46,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/estoque_reposicao_proposta.sql
           psql -v ON_ERROR_STOP=1 -f supabase/estoque_historico_proposta.sql
           psql -v ON_ERROR_STOP=1 -f supabase/testes/reposicao_assert.sql
+          bash supabase/testes/reposicao_concorrencia.sh
