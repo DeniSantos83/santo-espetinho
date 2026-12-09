@@ -607,3 +607,51 @@ create policy produtos_admin_atualizar on public.produtos for update to authenti
 create policy produtos_admin_excluir on public.produtos for delete to authenticated using ((app_private.perfil_atual() = 'admin'::text));
 create policy produtos_admin_inserir on public.produtos for insert to authenticated with check ((app_private.perfil_atual() = 'admin'::text));
 create policy produtos_ver_ativos on public.produtos for select to authenticated using ((app_private.perfil_atual() IS NOT NULL));
+
+CREATE OR REPLACE FUNCTION public.abrir_comanda_na_mesa(p_cliente text, p_mesa_id uuid, p_observacoes text)
+ RETURNS comandas
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_mesa public.mesas%rowtype;
+  v_comanda public.comandas%rowtype;
+  v_usuario_id uuid;
+begin
+  if auth.uid() is null or app_private.perfil_atual() is null then
+    raise exception 'Usuário não autorizado a abrir comandas';
+  end if;
+
+  select * into v_mesa
+  from public.mesas
+  where id = p_mesa_id and ativa = true
+  for update;
+
+  if not found then
+    raise exception 'Mesa inexistente ou inativa';
+  end if;
+
+  select id into v_usuario_id
+  from public.usuarios
+  where auth_id = auth.uid() and ativo = true
+  limit 1;
+
+  if v_usuario_id is null then
+    raise exception 'Funcionário ativo não encontrado';
+  end if;
+
+  insert into public.comandas
+    (mesa_id, garcom_id, usuario_id, cliente, observacoes, status)
+  values
+    (p_mesa_id, v_usuario_id, v_usuario_id, nullif(btrim(p_cliente), ''), nullif(btrim(p_observacoes), ''), 'aberta')
+  returning * into v_comanda;
+
+  if v_mesa.status <> 'ocupada' then
+    update public.mesas
+    set status = 'ocupada'
+    where id = p_mesa_id;
+  end if;
+
+  return v_comanda;
+end;
+$function$;

@@ -12,6 +12,7 @@
 
 - `eb85079` Sincronização das reposições pendentes.
 - `ef656db` Integração transacional de estoque com comandas, migração candidata e testes.
+- `893fb7b` Rotinas privilegiadas de estoque restritas ao esquema privado.
 
 ## Evidências
 

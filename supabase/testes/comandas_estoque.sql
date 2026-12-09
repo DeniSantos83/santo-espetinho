@@ -74,6 +74,12 @@ insert into public.comanda_ajustes(comanda_id,tipo,descricao,valor)
 select public.mover_comandas_mesa('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000002',
  '30000000-0000-0000-0000-000000000003','40000000-0000-0000-0000-000000000003');
 do $$ begin
+ begin
+  perform public.abrir_comanda_na_mesa(null,'30000000-0000-0000-0000-000000000002',null);
+  raise exception 'Nova conta aberta em mesa agrupada';
+ exception when raise_exception then
+  if sqlerrm not like 'Mesa agrupada.%' then raise; end if;
+ end;
  if (select estoque_disponivel from public.produtos where id='20000000-0000-0000-0000-000000000001') is distinct from 81 then
   raise exception 'Saldo incorreto após divisão, retirada, transferência e junção';
  end if;
