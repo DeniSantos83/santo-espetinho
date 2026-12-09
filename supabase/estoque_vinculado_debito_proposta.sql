@@ -35,7 +35,7 @@ begin
  (produto_base_id,produto_vendido_id,item_origem_id,comanda_id,tipo,quantidade_fisica,fator,saldo_anterior,saldo_posterior,operador_auth_id)
  values (origem,new.produto_id,new.id,new.comanda_id,'saida',-delta,fator,saldo,saldo-delta::integer,auth.uid());
  return new;
-end; $;
+end; $$;
 revoke all on function app_private.debitar_estoque_item() from public,anon,authenticated;
 commit;
 -- Pendências: validar configuração concorrente, estornos, transferências, pagamento pendente e testes de concorrência.
