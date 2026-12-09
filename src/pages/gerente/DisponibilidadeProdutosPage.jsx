@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Package, RefreshCw, Search, CheckCircle2, AlertTriangle, X, SlidersHorizontal } from "lucide-react"
 import { supabase } from "../../lib/supabase"
+import EntradaEstoque from "../../components/EntradaEstoque"
 
 const reais = (value) => Number(value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 
 export default function DisponibilidadeProdutosPage() {
+  const [entradaAberta, setEntradaAberta] = useState(false)
   const [produtos, setProdutos] = useState([])
   const [categorias, setCategorias] = useState([])
   const [busca, setBusca] = useState("")
@@ -22,7 +24,7 @@ export default function DisponibilidadeProdutosPage() {
     else setAtualizando(true)
     try {
       const [p, c] = await Promise.all([
-        supabase.from("produtos").select("id,nome,descricao,preco,categoria_id,ativo,disponivel,categorias(id,nome,ativa)")
+        supabase.from("produtos").select("id,nome,descricao,preco,categoria_id,ativo,disponivel,estoque_disponivel,estoque_produto_base_id,categorias(id,nome,ativa)")
           .eq("ativo", true).order("nome", { ascending: true }),
         supabase.from("categorias").select("id,nome,ativa,ordem")
           .eq("ativa", true).order("ordem", { ascending: true }).order("nome", { ascending: true }),
@@ -115,6 +117,8 @@ export default function DisponibilidadeProdutosPage() {
         </button>
       </div>
 
+      <button type="button" aria-expanded={entradaAberta} onClick={() => setEntradaAberta(v => !v)} className="rounded-xl border border-orange-500 px-4 py-3 font-semibold">{entradaAberta ? "Ocultar reposição" : "Entrada de mercadorias"}</button>
+      {entradaAberta && <EntradaEstoque produtos={produtos} onSuccess={() => carregar()} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Indicador titulo="No cardápio" valor={produtos.length} tom="slate" />
         <Indicador titulo="Disponíveis" valor={disponiveis} tom="emerald" />
