@@ -12,6 +12,12 @@ function normalizar(texto) {
   return texto.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "")
 }
 
+function acompanhaFarofaEVinagrete(produto) {
+  const nome = normalizar(produto.nome)
+  return !/\bpao\s+de\s+alho\b/.test(nome)
+    && /\bespetinhos?\b/.test(`${normalizar(produto.categoria)} ${nome}`)
+}
+
 const iconesPorCategoria = [
   [/espet|churrasc|grelhad/, Flame],
   [/cervej|chopp|chope/, Beer],
@@ -166,6 +172,9 @@ export default function CardapioPublico() {
                     <div className="min-w-0 flex-1 wrap-anywhere">
                       <h3 className="font-bold">{produto.nome}</h3>
                       {produto.descricao && <p className="mt-1 text-sm text-stone-600">{produto.descricao}</p>}
+                      {acompanhaFarofaEVinagrete(produto) && (
+                        <p className="mt-1 text-sm text-stone-600">Acompanha farofa e vinagrete.</p>
+                      )}
                     </div>
                     <span className="shrink-0 font-bold text-amber-900">{moeda.format(produto.preco)}</span>
                   </li>
