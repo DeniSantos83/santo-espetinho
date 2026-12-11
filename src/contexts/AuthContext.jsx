@@ -1,5 +1,6 @@
 import { createContext, useEffect, useRef, useState } from "react"
 import { supabase } from "../lib/supabase"
+import { chaveDeAtividade, monitorarInatividade } from "../lib/inatividadeSessao"
 
 export const AuthContext = createContext({})
 
@@ -13,10 +14,46 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let ativo = true
+    let chaveAtividade
+    let pararMonitoramento
+    let sessaoExpirada = false
+
+    function expirarSessao() {
+      sessaoExpirada = true
+      revisaoRef.current += 1
+      usuarioComPerfilRef.current = null
+      setUsuarioAuth(null)
+      setPerfil(null)
+      setErroPerfil("")
+      setCarregando(false)
+
+      supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
+        if (error) console.error("Erro ao encerrar sessão inativa:", error)
+      }).catch(erro => console.error("Erro ao encerrar sessão inativa:", erro))
+    }
 
     async function carregarSessao(session, revisao) {
       if (!ativo || revisao !== revisaoRef.current) return
       const user = session?.user ?? null
+      const novaChave = user ? chaveDeAtividade(session) : undefined
+
+      if (novaChave !== chaveAtividade) {
+        pararMonitoramento?.()
+        if (!novaChave) {
+          try {
+            window.localStorage.removeItem(chaveAtividade)
+          } catch {
+            // O armazenamento pode estar indisponível.
+          }
+        }
+        chaveAtividade = novaChave
+        sessaoExpirada = false
+        pararMonitoramento = novaChave
+          ? monitorarInatividade(novaChave, expirarSessao)
+          : undefined
+      }
+
+      if (sessaoExpirada) return
 
       setCarregando(true)
       setErroPerfil("")
@@ -74,6 +111,7 @@ export function AuthProvider({ children }) {
       ativo = false
       revisaoRef.current += 1
       subscription.unsubscribe()
+      pararMonitoramento?.()
     }
   }, [])
 
