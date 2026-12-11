@@ -124,7 +124,7 @@ export default function CardapioPublico() {
   const categoria = categorias.get(categoriaId)
   const termo = normalizar(busca.trim())
   const itens = categoria?.itens.filter((produto) =>
-    normalizar(`${produto.nome} ${produto.descricao ?? ""}`).includes(termo)
+    normalizar(produto.nome).includes(termo)
   ) ?? []
 
   return (
@@ -171,7 +171,6 @@ export default function CardapioPublico() {
                     <FotoProduto key={produto.foto_url} url={produto.foto_url} />
                     <div className="min-w-0 flex-1 wrap-anywhere">
                       <h3 className="font-bold">{produto.nome}</h3>
-                      {produto.descricao && <p className="mt-1 text-sm text-stone-600">{produto.descricao}</p>}
                       {acompanhaFarofaEVinagrete(produto) && (
                         <p className="mt-1 text-sm text-stone-600">Acompanha farofa e vinagrete.</p>
                       )}
