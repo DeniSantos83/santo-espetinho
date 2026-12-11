@@ -1,11 +1,44 @@
 import { useEffect, useState } from "react"
-import { Search } from "lucide-react"
+import {
+  ArrowDownRight, Beer, Candy, ChefHat, Coffee, CupSoda, Flame, Hamburger,
+  Martini, Package, Search, Soup, Utensils,
+} from "lucide-react"
 import { supabase } from "../../lib/supabase"
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })
 
 function normalizar(texto) {
   return texto.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "")
+}
+
+const iconesPorCategoria = [
+  [/deposito|fardos?|caixas?/, Package],
+  [/espet|churrasc|grelhad/, Flame],
+  [/cervej|chopp|chope/, Beer],
+  [/drinks?|coquete|vinho|doses?|destilad/, Martini],
+  [/bebida|refriger|suco|agua/, CupSoda],
+  [/cafe|\bchas?\b/, Coffee],
+  [/hamburg|lanche|sanduich/, Hamburger],
+  [/sobremesa|doce|sorvete/, Candy],
+  [/caldo|sopa/, Soup],
+  [/porco|petisc|entrada|acompanhamento/, ChefHat],
+]
+
+function CartaoCategoria({ id, nome }) {
+  const Icone = iconesPorCategoria.find(([padrao]) => padrao.test(normalizar(nome)))?.[1] ?? Utensils
+
+  return (
+    <a href={`#categoria-${id}`}
+      className="group flex h-full min-h-28 flex-col justify-between gap-3 rounded-2xl border border-stone-300 bg-white p-3 shadow-sm transition-colors hover:border-amber-800 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 sm:p-4">
+      <span className="flex items-start justify-between gap-2">
+        <span className="grid size-10 place-items-center rounded-xl bg-amber-100 text-amber-950">
+          <Icone size={21} aria-hidden="true" />
+        </span>
+        <ArrowDownRight size={17} aria-hidden="true" className="text-stone-500 group-hover:text-amber-900" />
+      </span>
+      <span className="wrap-anywhere text-sm font-bold text-stone-900 sm:text-base">{nome}</span>
+    </a>
+  )
 }
 
 export default function CardapioPublico() {
@@ -79,24 +112,34 @@ export default function CardapioPublico() {
         ) : categorias.size === 0 ? (
           <p className="mt-6" role="status">{termo ? "Nenhum item encontrado." : "Nenhum item disponível no momento."}</p>
         ) : (
-          <div className="mt-8 space-y-9">
-            {Array.from(categorias, ([id, categoria]) => (
-              <section key={id} aria-labelledby={`categoria-${id}`}>
-                <h2 id={`categoria-${id}`} className="mb-3 font-serif text-2xl font-bold text-amber-950">{categoria.nome}</h2>
-                <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
-                  {categoria.itens.map((produto) => (
-                    <li key={produto.id} className="flex items-start justify-between gap-4 px-4 py-4 sm:px-6">
-                      <div className="min-w-0">
-                        <h3 className="font-bold">{produto.nome}</h3>
-                        {produto.descricao && <p className="mt-1 text-sm text-stone-600">{produto.descricao}</p>}
-                      </div>
-                      <span className="shrink-0 font-bold text-amber-900">{moeda.format(produto.preco)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <>
+            <nav className="mt-7" aria-labelledby="categorias-cardapio">
+              <h2 id="categorias-cardapio" className="mb-3 font-serif text-2xl font-bold text-amber-950">Categorias</h2>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {Array.from(categorias, ([id, categoria]) => (
+                  <li key={id}><CartaoCategoria id={id} nome={categoria.nome} /></li>
+                ))}
+              </ul>
+            </nav>
+            <div className="mt-9 space-y-9">
+              {Array.from(categorias, ([id, categoria]) => (
+                <section key={id} aria-labelledby={`categoria-${id}`}>
+                  <h2 id={`categoria-${id}`} tabIndex={-1} className="mb-3 scroll-mt-5 font-serif text-2xl font-bold text-amber-950">{categoria.nome}</h2>
+                  <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+                    {categoria.itens.map((produto) => (
+                      <li key={produto.id} className="flex items-start justify-between gap-4 px-4 py-4 sm:px-6">
+                        <div className="min-w-0">
+                          <h3 className="font-bold">{produto.nome}</h3>
+                          {produto.descricao && <p className="mt-1 text-sm text-stone-600">{produto.descricao}</p>}
+                        </div>
+                        <span className="shrink-0 font-bold text-amber-900">{moeda.format(produto.preco)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </>
         )}
       </main>
     </div>
