@@ -41,6 +41,18 @@ function CartaoCategoria({ nome, aoAbrir }) {
   )
 }
 
+function FotoProduto({ url }) {
+  const [falhou, setFalhou] = useState(false)
+
+  if (!url?.startsWith("https://") || falhou) return null
+
+  return (
+    <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+      width={96} height={96} onError={() => setFalhou(true)}
+      className="size-20 shrink-0 rounded-xl bg-stone-100 object-cover sm:size-24" />
+  )
+}
+
 export default function CardapioPublico() {
   const [produtos, setProdutos] = useState(null)
   const [erro, setErro] = useState(false)
@@ -60,14 +72,21 @@ export default function CardapioPublico() {
   useEffect(() => {
     const consulta = new AbortController()
 
+    function consultarCardapio(funcao) {
+      return supabase.rpc(funcao)
+        .neq("categoria_id", categoriaDepositoId)
+        .abortSignal(consulta.signal)
+    }
+
     async function atualizar() {
       try {
-        const { data, error } = await supabase.rpc("listar_cardapio_publico")
-          .neq("categoria_id", categoriaDepositoId)
-          .abortSignal(consulta.signal)
+        let resultado = await consultarCardapio("listar_cardapio_publico_com_fotos")
+        if (resultado.error?.code === "PGRST202" && !consulta.signal.aborted) {
+          resultado = await consultarCardapio("listar_cardapio_publico")
+        }
         if (consulta.signal.aborted) return
-        if (error) throw error
-        setProdutos(data)
+        if (resultado.error) throw resultado.error
+        setProdutos(resultado.data)
         setErro(false)
       } catch {
         if (!consulta.signal.aborted) setErro(true)
@@ -142,8 +161,9 @@ export default function CardapioPublico() {
             ) : (
               <ul className="mt-5 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
                 {itens.map((produto) => (
-                  <li key={produto.id} className="flex items-start justify-between gap-4 px-4 py-4 sm:px-6">
-                    <div className="min-w-0">
+                  <li key={produto.id} className="flex items-start gap-3 px-4 py-4 sm:gap-4 sm:px-6">
+                    <FotoProduto key={produto.foto_url} url={produto.foto_url} />
+                    <div className="min-w-0 flex-1 wrap-anywhere">
                       <h3 className="font-bold">{produto.nome}</h3>
                       {produto.descricao && <p className="mt-1 text-sm text-stone-600">{produto.descricao}</p>}
                     </div>

@@ -20,6 +20,7 @@ const FORMULARIO_INICIAL = {
   setor_preparo: "nenhum",
   preco: "",
   descricao: "",
+  foto_url: "",
   ativo: true,
   disponivel: true,
   porcao_extra: false,
@@ -115,6 +116,7 @@ export default function ProdutosPage() {
       setor_preparo: produto.setor_preparo ?? "nenhum",
       preco: formatarValorParaCampo(produto.preco),
       descricao: produto.descricao ?? "",
+      foto_url: produto.foto_url ?? "",
       ativo: produto.ativo ?? true,
       disponivel: produto.disponivel ?? true,
       porcao_extra: produto.porcao_extra ?? false,
@@ -155,6 +157,7 @@ export default function ProdutosPage() {
 
     const nome = formulario.nome.trim()
     const preco = converterValorParaNumero(formulario.preco)
+    const fotoUrl = formulario.foto_url.trim()
 
     if (!nome) {
       setErro("Informe o nome do produto.")
@@ -171,6 +174,15 @@ export default function ProdutosPage() {
       return
     }
 
+    if (fotoUrl) {
+      try {
+        if (new URL(fotoUrl).protocol !== "https:" || !/^https:\/\/\S+$/.test(fotoUrl)) throw new Error()
+      } catch {
+        setErro("Informe um link público para a foto que comece com https://.")
+        return
+      }
+    }
+
     const saldo = Number(formulario.estoque_disponivel)
     const minimo = Number(formulario.estoque_minimo)
     if (categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos|depósito)$/i.test(c.nome.trim())) && formulario.controlar_estoque && (formulario.estoque_disponivel === "" || !Number.isInteger(saldo) || saldo < 0 || saldo > 2147483647 || formulario.estoque_minimo === "" || !Number.isInteger(minimo) || minimo < 0 || minimo > 2147483647)) {
@@ -185,6 +197,7 @@ export default function ProdutosPage() {
       setor_preparo: formulario.setor_preparo,
       preco,
       descricao: formulario.descricao.trim() || null,
+      ...(fotoUrl || produtoEditando?.foto_url ? { foto_url: fotoUrl || null } : {}),
       ativo: formulario.ativo,
       disponivel: formulario.disponivel,
       porcao_extra: formulario.porcao_extra,
@@ -212,7 +225,9 @@ export default function ProdutosPage() {
 
     if (resultado.error) {
       console.error(resultado.error)
-      setErro("Não foi possível salvar o produto.")
+      setErro(resultado.error.code === "PGRST204" && fotoUrl
+        ? "O campo de foto ainda precisa ser ativado no Supabase."
+        : "Não foi possível salvar o produto.")
       setSalvando(false)
       return
     }
@@ -689,6 +704,15 @@ function ModalProduto({
               placeholder="Informações opcionais sobre o produto"
               className="w-full resize-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none placeholder:text-slate-600 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
             />
+          </div>
+
+          <div>
+            <label htmlFor="foto-produto" className="mb-2 block text-sm font-medium text-slate-300">Foto do produto (opcional)</label>
+            <input id="foto-produto" type="url" name="foto_url" value={formulario.foto_url}
+              onChange={aoAtualizarCampo} maxLength={2048} placeholder="https://..."
+              aria-describedby="ajuda-foto-produto"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-orange-500/50" />
+            <p id="ajuda-foto-produto" className="mt-1 text-xs text-slate-400">Cole o link direto de uma imagem pública para exibi-la no cardápio.</p>
           </div>
 
           <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3">
