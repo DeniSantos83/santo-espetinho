@@ -63,6 +63,9 @@ export function AuthProvider({ children }) {
       // Supabase pode emitir SIGNED_IN ao voltar à aba do navegador.
       // Não desmontar as páginas se o usuário já possui perfil carregado.
       if (event === "SIGNED_IN" && session?.user?.id === usuarioComPerfilRef.current) return
+      if (event === "SIGNED_IN" && session?.user?.id && !usuarioComPerfilRef.current) {
+        try { localStorage.setItem("espetaria:atividade:" + session.user.id, String(Date.now())) } catch { /* sem armazenamento */ }
+      }
 
       // A sessão de outro usuário ou a inicialização exigem nova consulta.
       revisaoRef.current += 1
@@ -77,7 +80,68 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  const [aviso, setAviso] = useState(0)
+  const continuarRef = useRef(null)
+
+  useEffect(() => {
+    if (!usuarioAuth?.id || !perfil || perfil.perfil === "producao") return
+    const limite = 5 * 60 * 60 * 1000
+    const chave = "espetaria:atividade:" + usuarioAuth.id
+    let ultima = Date.now()
+    let encerrando = false
+    let ativo = true
+    const ler = () => {
+      try { return Number(localStorage.getItem(chave)) || 0 } catch { return 0 }
+    }
+    const salvar = () => {
+      ultima = Date.now()
+      try { localStorage.setItem(chave, String(ultima)) } catch { /* fallback em memória */ }
+    }
+    ultima = ler() || ultima
+    if (!ler()) salvar()
+    function verificar() {
+      if (!ativo || encerrando) return
+      ultima = Math.max(ultima, ler())
+      const restante = limite - (Date.now() - ultima)
+      if (restante <= 0) {
+        encerrando = true
+        setAviso(0)
+        supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
+          if (!ativo) return
+          if (error) { encerrando = false; setAviso(1); return }
+          try { localStorage.removeItem(chave) } catch { /* sem armazenamento */ }
+        }).catch(() => { if (ativo) { encerrando = false; setAviso(1) } })
+      } else setAviso(restante <= 300000 ? Math.ceil(restante / 1000) : 0)
+    }
+    function atividade(evento) {
+      if (evento && !evento.isTrusted) return
+      verificar()
+      if (encerrando || Date.now() - ultima >= limite) return
+      salvar()
+      setAviso(0)
+    }
+    continuarRef.current = atividade
+    const eventos = ["pointerdown", "keydown", "touchstart", "wheel"]
+    eventos.forEach(e => window.addEventListener(e, atividade, { passive: true }))
+    window.addEventListener("storage", verificar)
+    window.addEventListener("focus", verificar)
+    document.addEventListener("visibilitychange", verificar)
+    const timer = window.setInterval(verificar, 1000)
+    verificar()
+    return () => {
+      ativo = false
+      clearInterval(timer)
+      eventos.forEach(e => window.removeEventListener(e, atividade))
+      window.removeEventListener("storage", verificar)
+      window.removeEventListener("focus", verificar)
+      document.removeEventListener("visibilitychange", verificar)
+      continuarRef.current = null
+      setAviso(0)
+    }
+  }, [usuarioAuth?.id, perfil?.perfil])
+
   async function sair() {
+    try { localStorage.removeItem('espetaria:atividade:' + usuarioAuth?.id) } catch { /* sem armazenamento */ }
     await supabase.auth.signOut()
     usuarioComPerfilRef.current = null
     setUsuarioAuth(null)
@@ -94,6 +158,7 @@ export function AuthProvider({ children }) {
       sair,
     }}>
       {children}
+      {aviso > 0 && <div role="status" style={{position:'fixed',bottom:16,right:16,zIndex:9999,background:'#181818',color:'#fff',padding:16,borderRadius:12,maxWidth:320}}><strong>Sessão prestes a expirar</strong><p>Por inatividade, sua sessão será encerrada em {Math.floor(aviso/60)}:{String(aviso%60).padStart(2,'0')}.</p><button type="button" onClick={() => continuarRef.current?.()}>Continuar conectado</button> <button type="button" onClick={sair}>Sair</button></div>}
     </AuthContext.Provider>
   )
 }
