@@ -1,5 +1,6 @@
 import { createContext, useEffect, useRef, useState } from "react"
 import { supabase } from "../lib/supabase"
+import { estadoInatividade } from "../lib/inatividade.mjs"
 
 export const AuthContext = createContext({})
 
@@ -86,7 +87,6 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!usuarioAuth?.id || !perfil || perfil.perfil === "producao") return
-    const limite = 5 * 60 * 60 * 1000
     const chave = "espetaria:atividade:" + usuarioAuth.id
     let ultima = Date.now()
     let encerrando = false
@@ -103,20 +103,20 @@ export function AuthProvider({ children }) {
     function verificar() {
       if (!ativo || encerrando) return
       ultima = Math.max(ultima, ler())
-      const restante = limite - (Date.now() - ultima)
-      if (restante <= 0) {
+      const estado = estadoInatividade(ultima, Date.now())
+      if (estado.expirado) {
         encerrando = true
         setAviso(0)
         supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
           if (error) { if (ativo) { encerrando = false; setAviso(1) }; return }
           try { localStorage.removeItem(chave) } catch { /* sem armazenamento */ }
         }).catch(() => { if (ativo) { encerrando = false; setAviso(1) } })
-      } else setAviso(restante <= 300000 ? Math.ceil(restante / 1000) : 0)
+      } else setAviso(estado.aviso)
     }
     function atividade(evento) {
       if (evento && !evento.isTrusted) return
       verificar()
-      if (encerrando || Date.now() - ultima >= limite) return
+      if (encerrando || estadoInatividade(ultima, Date.now()).expirado) return
       salvar()
       setAviso(0)
     }
