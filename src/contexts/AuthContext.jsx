@@ -63,9 +63,7 @@ export function AuthProvider({ children }) {
       // Supabase pode emitir SIGNED_IN ao voltar à aba do navegador.
       // Não desmontar as páginas se o usuário já possui perfil carregado.
       if (event === "SIGNED_IN" && session?.user?.id === usuarioComPerfilRef.current) return
-      if (event === "SIGNED_IN" && session?.user?.id && !usuarioComPerfilRef.current) {
-        try { localStorage.setItem("espetaria:atividade:" + session.user.id, String(Date.now())) } catch { /* sem armazenamento */ }
-      }
+
 
       // A sessão de outro usuário ou a inicialização exigem nova consulta.
       revisaoRef.current += 1
