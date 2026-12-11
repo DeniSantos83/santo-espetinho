@@ -24,6 +24,9 @@ export function AuthProvider({ children }) {
       setPerfil(null)
 
       if (!user) {
+        if (usuarioComPerfilRef.current) {
+          try { localStorage.removeItem("espetaria:atividade:" + usuarioComPerfilRef.current) } catch { /* sem armazenamento */ }
+        }
         usuarioComPerfilRef.current = null
         setCarregando(false)
         return
@@ -105,8 +108,7 @@ export function AuthProvider({ children }) {
         encerrando = true
         setAviso(0)
         supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
-          if (!ativo) return
-          if (error) { encerrando = false; setAviso(1); return }
+          if (error) { if (ativo) { encerrando = false; setAviso(1) }; return }
           try { localStorage.removeItem(chave) } catch { /* sem armazenamento */ }
         }).catch(() => { if (ativo) { encerrando = false; setAviso(1) } })
       } else setAviso(restante <= 300000 ? Math.ceil(restante / 1000) : 0)
@@ -119,7 +121,7 @@ export function AuthProvider({ children }) {
       setAviso(0)
     }
     continuarRef.current = atividade
-    const eventos = ["pointerdown", "keydown", "touchstart", "wheel"]
+    const eventos = ["pointerdown", "keydown", "touchstart", "wheel", "click"]
     eventos.forEach(e => window.addEventListener(e, atividade, { passive: true }))
     window.addEventListener("storage", verificar)
     window.addEventListener("focus", verificar)
