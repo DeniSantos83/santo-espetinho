@@ -16,7 +16,7 @@ export default function InfinitePayPayment({
   const [erro,setErro] = useState("")
   const [carregando,setCarregando] = useState(false)
 
-  useEffect(()=>{ onPendingChange(status==="pendente") },[status,onPendingChange])
+  useEffect(()=>{ onPendingChange(carregando || status==="pendente") },[carregando,status,onPendingChange])
 
   useEffect(() => {
     if (!tentativa || modalidade!=="checkout" || status==="pago" || status==="revisao") return
