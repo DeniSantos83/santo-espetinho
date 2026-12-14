@@ -108,31 +108,36 @@ export default function VendaAvulsaPage() {
     }
   }
 
-  return <section className="mx-auto max-w-5xl space-y-5 pb-12 text-white">
+  return <section className="@container mx-auto min-w-0 max-w-5xl space-y-4 pb-12 text-white sm:space-y-5">
     <header>
       <p className="text-xs font-bold uppercase tracking-[.2em] text-orange-400">Atendimento rápido</p>
-      <h1 className="mt-2 text-3xl font-bold">Venda de balcão</h1>
+      <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Venda de balcão</h1>
       <p className="mt-2 text-sm text-slate-400">Sem mesa nem cliente. Registre somente após receber o pagamento.</p>
     </header>
     <div className="grid grid-cols-2 gap-2" aria-label="Modalidade de venda">{[["espetaria","Espetaria"],["deposito","Depósito"]].map(([valor,rotulo]) => <button key={valor} type="button" disabled={salvando || aguardandoInfinitePay} aria-pressed={modalidade === valor} onClick={() => trocarModalidade(valor)} className={`rounded-xl border p-3 font-bold ${modalidade === valor ? "border-orange-500 bg-orange-600" : "border-slate-700 bg-slate-900"}`}>{rotulo}</button>)}</div>
     {erro && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-red-200">{erro}</div>}
     {mensagem && <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-4 text-emerald-200">{mensagem}</div>}
-    <div className="grid gap-5 lg:grid-cols-[1fr_350px]">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+    <a href="#resumo-venda-balcao"
+      className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-orange-400 @4xl:hidden">
+      Ver resumo da venda
+      <span className="shrink-0 tabular-nums text-emerald-300">{moeda(total)}</span>
+    </a>
+    <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_350px] @4xl:gap-5">
+      <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-4">
         <div className="flex gap-2">
-          <input aria-label="Buscar produto" className="min-h-12 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 text-white" placeholder="Buscar produto..." value={busca} onChange={e => setBusca(e.target.value)} />
-          <button type="button" onClick={carregar} aria-label="Atualizar produtos" className="rounded-xl border border-slate-700 px-3"><RefreshCw size={19}/></button>
+          <input aria-label="Buscar produto" className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 text-white" placeholder="Buscar produto..." value={busca} onChange={e => setBusca(e.target.value)} />
+          <button type="button" onClick={carregar} aria-label="Atualizar produtos" className="grid size-12 shrink-0 place-items-center rounded-xl border border-slate-700"><RefreshCw size={19}/></button>
         </div>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-2" aria-label="Filtrar produtos por categoria">
           <button type="button" onClick={() => setCategoriaSelecionada("todas")}
             aria-pressed={categoriaSelecionada === "todas"}
-            className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${categoriaSelecionada === "todas" ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
+            className={`min-h-11 max-w-full shrink-0 rounded-full border px-3 py-1 text-sm font-semibold wrap-anywhere sm:px-4 ${categoriaSelecionada === "todas" ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
             Todos
           </button>
           {categorias.filter(c => modalidade === "deposito" ? c.id === depositoId : c.id !== depositoId).map(categoria => (
             <button key={categoria.id} type="button" onClick={() => setCategoriaSelecionada(categoria.id)}
               aria-pressed={categoriaSelecionada === categoria.id}
-              className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${categoriaSelecionada === categoria.id ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
+              className={`min-h-11 max-w-full shrink-0 rounded-full border px-3 py-1 text-sm font-semibold wrap-anywhere sm:px-4 ${categoriaSelecionada === categoria.id ? "border-orange-500 bg-orange-600 text-white" : "border-slate-700 bg-slate-950 text-slate-300"}`}>
               {categoria.nome}
             </button>
           ))}
@@ -141,21 +146,21 @@ export default function VendaAvulsaPage() {
         {carregando ? <p className="mt-5 text-slate-400">Carregando produtos...</p> :
           lista.length === 0 ? <p className="mt-5 text-slate-400">Nenhum produto encontrado com os filtros selecionados.</p> :
           <div className="mt-4 divide-y divide-slate-800">
-            {lista.map(p => <div key={p.id} className="flex items-center justify-between gap-3 py-3">
-              <div className="min-w-0"><p className="font-semibold">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p>{p.estoque_disponivel != null && <p className="text-xs text-slate-400">{p.estoque_disponivel === 0 ? "Esgotado" : `Estoque: ${p.estoque_disponivel} un.`}</p>}</div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button type="button" aria-label={`Remover ${p.nome}`} disabled={salvando || !quantidades[p.id]} onClick={() => alterar(p.id,-1)} className="flex size-10 items-center justify-center rounded-lg border border-slate-700 disabled:opacity-40"><Minus size={17}/></button>
-                <span className="w-6 text-center font-bold">{quantidades[p.id] || 0}</span>
-                <button type="button" aria-label={`Adicionar ${p.nome}`} disabled={salvando || aguardandoInfinitePay || (quantidades[p.id] || 0) >= limite(p)} onClick={() => alterar(p.id,1)} className="flex size-10 items-center justify-center rounded-lg bg-orange-600 disabled:opacity-40"><Plus size={17}/></button>
+            {lista.map(p => <div key={p.id} className="flex items-center justify-between gap-2 py-3 sm:gap-3">
+              <div className="min-w-0"><p className="font-semibold wrap-anywhere">{p.nome}</p><p className="text-sm text-emerald-300">{moeda(p.preco)}</p>{p.estoque_disponivel != null && <p className="text-xs text-slate-400">{p.estoque_disponivel === 0 ? "Esgotado" : `Estoque: ${p.estoque_disponivel} un.`}</p>}</div>
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <button type="button" aria-label={`Remover ${p.nome}`} disabled={salvando || !quantidades[p.id]} onClick={() => alterar(p.id,-1)} className="flex size-11 items-center justify-center rounded-lg border border-slate-700 disabled:opacity-40"><Minus size={17}/></button>
+                <span className="w-5 text-center font-bold tabular-nums sm:w-6">{quantidades[p.id] || 0}</span>
+                <button type="button" aria-label={`Adicionar ${p.nome}`} disabled={salvando || aguardandoInfinitePay || (quantidades[p.id] || 0) >= limite(p)} onClick={() => alterar(p.id,1)} className="flex size-11 items-center justify-center rounded-lg bg-orange-600 disabled:opacity-40"><Plus size={17}/></button>
               </div>
             </div>)}
           </div>}
       </div>
-      <form onSubmit={registrar} className="h-fit space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h2 className="flex items-center gap-2 text-lg font-bold"><ShoppingCart size={21}/> Resumo da venda · {modalidade === "deposito" ? "Depósito" : "Espetaria"}</h2>
+      <form onSubmit={registrar} className="min-w-0 space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-5">
+        <h2 id="resumo-venda-balcao" tabIndex={-1} className="flex scroll-mt-28 items-center gap-2 text-lg font-bold"><ShoppingCart size={21} className="shrink-0"/> Resumo da venda · {modalidade === "deposito" ? "Depósito" : "Espetaria"}</h2>
         {selecionados.length === 0 ? <p className="text-sm text-slate-400">Selecione os produtos.</p> :
-          <div className="space-y-2">{selecionados.map(p => <div key={p.id} className="flex justify-between gap-2 text-sm"><span>{p.quantidade}× {p.nome}</span><strong>{moeda(p.quantidade * Number(p.preco))}</strong></div>)}</div>}
-        <div className="flex items-center justify-between border-t border-slate-700 pt-4"><span>Total</span><strong className="text-2xl text-emerald-300">{moeda(total)}</strong></div>
+          <div className="space-y-2">{selecionados.map(p => <div key={p.id} className="flex justify-between gap-2 text-sm"><span className="min-w-0 wrap-anywhere">{p.quantidade}× {p.nome}</span><strong className="shrink-0 tabular-nums">{moeda(p.quantidade * Number(p.preco))}</strong></div>)}</div>}
+        <div className="flex items-center justify-between border-t border-slate-700 pt-4"><span>Total</span><strong className="text-xl tabular-nums text-emerald-300 sm:text-2xl">{moeda(total)}</strong></div>
         <label htmlFor="venda-meio" className="block text-sm font-semibold">Pagamento recebido por</label>
         <select id="venda-meio" value={pagamento} onChange={e=>setPagamento(e.target.value)} disabled={salvando} className="min-h-12 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-white">
           {meios.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -167,7 +172,7 @@ export default function VendaAvulsaPage() {
           onPendingChange={setAguardandoInfinitePay}
           onPaid={()=>{setQuantidades({});setPagamento("pix");setMensagem("Venda InfinitePay confirmada e registrada.");}}
         />}
-                <button type="submit" disabled={salvando || carregando || aguardandoInfinitePay || estoqueInvalido || !selecionados.length || total <= 0} className="min-h-12 w-full rounded-xl bg-orange-600 px-4 font-bold text-white disabled:opacity-50">{salvando ? "Registrando..." : "Registrar venda paga"}</button>
+        <button type="submit" disabled={salvando || carregando || aguardandoInfinitePay || estoqueInvalido || !selecionados.length || total <= 0} className="min-h-12 w-full rounded-xl bg-orange-600 px-4 font-bold text-white disabled:opacity-50">{salvando ? "Registrando..." : "Registrar venda paga"}</button>
       </form>
     </div>
   </section>
