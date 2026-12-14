@@ -16,6 +16,8 @@ import {
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { comandasAbertasDaMesa } from "../../lib/comandasPorMesa"
+import { useAuth } from "../../hooks/useAuth"
+import FecharComandaModal from "../../components/comandas/FecharComandaModal"
 import GerenciarComandaModal from "../../components/comandas/GerenciarComandaModal"
 
 const FORMULARIO_INICIAL = {
@@ -25,6 +27,7 @@ const FORMULARIO_INICIAL = {
 }
 
 export default function ComandasPage() {
+  const { perfil } = useAuth()
   const [comandas, setComandas] = useState([])
   const [mesas, setMesas] = useState([])
   const [reservas, setReservas] = useState([])
@@ -36,6 +39,13 @@ export default function ComandasPage() {
   const [mesaFixaId, setMesaFixaId] = useState(null)
   const [comandaGerenciada, setComandaGerenciada] = useState(null)
   const [comandaPreConta, setComandaPreConta] = useState(null)
+  const [comandaParaFechar, setComandaParaFechar] = useState(null)
+
+  function acaoFecharConta(comanda, mesa) {
+    if (!perfil?.id || (comanda.usuario_id ?? comanda.garcom_id) !== perfil.id || mesa.grupo_mesas_id) return null
+    return <button type="button" onClick={() => setComandaParaFechar(comanda)}
+      className="mt-2 min-h-11 w-full rounded-xl border border-emerald-500/50 px-3 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/10">Fechar conta</button>
+  }
 
   const [busca, setBusca] = useState("")
   const [filtro, setFiltro] = useState("todas")
@@ -410,6 +420,7 @@ export default function ComandasPage() {
                 <div className="flex items-center justify-between gap-2"><strong className="text-sm text-white">{c.cliente || "Comanda sem nome"}</strong><strong className="text-emerald-300">{formatarMoeda(totalComanda(c.id))}</strong></div>
                 <p className="mt-1 text-xs text-slate-400">{quantidadeItens(c.id)} itens · {nomeGarcom(c.usuario_id)}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>setComandaGerenciada(c)} className="min-h-11 rounded-lg bg-orange-600 px-2 text-sm font-bold text-white">Lançar pedido</button><button type="button" onClick={()=>setComandaPreConta(c)} className="min-h-11 rounded-lg border border-slate-600 px-2 text-sm font-semibold text-slate-200">Pré-conta</button></div>
+                {acaoFecharConta(c, mesa)}
               </div>)}
               <button type="button" onClick={()=>abrirNovaComanda(mesa.id)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-orange-500/50 text-sm font-bold text-orange-300"><CirclePlus size={17}/> Nova comanda nesta mesa</button>
             </article>
@@ -420,6 +431,7 @@ export default function ComandasPage() {
               <p className="mt-1 truncate text-xs text-slate-500">Responsável: {nomeGarcom(comanda.usuario_id)}</p>
               <div className="mt-4 flex items-end justify-between border-t border-slate-800 pt-3"><span className="text-xs text-slate-400">{quantidadeItens(comanda.id)} {quantidadeItens(comanda.id)===1 ? "item" : "itens"}</span><strong className="text-xl font-bold tabular-nums text-white">{formatarMoeda(totalComanda(comanda.id))}</strong></div>
               <div className="mt-auto grid grid-cols-2 gap-2 pt-4"><button type="button" onClick={()=>setComandaGerenciada(comanda)} className="min-h-12 rounded-xl bg-orange-600 px-2 text-sm font-bold text-white transition hover:bg-orange-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400">Lançar pedido</button><button type="button" onClick={()=>setComandaPreConta(comanda)} className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-slate-700 px-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-800"><ReceiptText size={16}/> Pré-conta</button></div><button type="button" onClick={()=>abrirNovaComanda(mesa.id)} className="mt-2 min-h-11 w-full rounded-xl border border-orange-500/40 text-sm font-semibold text-orange-300"><CirclePlus size={16} className="mr-1 inline"/> Nova comanda nesta mesa</button>
+              {acaoFecharConta(comanda, mesa)}
             </article>
           })}
         </div>
@@ -445,6 +457,20 @@ export default function ComandasPage() {
           aoAtualizar={() => carregarDados(false)}
           aoFechar={async () => {
             setComandaGerenciada(null)
+            await carregarDados(false)
+          }}
+        />
+      )}
+
+      {comandaParaFechar && (
+        <FecharComandaModal
+          comanda={comandaParaFechar}
+          nomeMesa={nomeMesa(comandaParaFechar.mesa_id)}
+          porGarcom
+          aoFechar={() => setComandaParaFechar(null)}
+          aoFinalizar={async () => {
+            setComandaParaFechar(null)
+            setMensagem("Conta fechada e pagamento registrado.")
             await carregarDados(false)
           }}
         />

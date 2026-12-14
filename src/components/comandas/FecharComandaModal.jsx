@@ -24,6 +24,7 @@ export default function FecharComandaModal({
   nomeMesa,
   aoFechar,
   aoFinalizar,
+  porGarcom = false,
 }) {
   const [itens, setItens] = useState([])
   const [ajustes, setAjustes] = useState([])
@@ -50,6 +51,7 @@ export default function FecharComandaModal({
   const [removendoAjuste, setRemovendoAjuste] =
     useState(null)
 
+  const [formaPagamento, setFormaPagamento] = useState("")
   const [erro, setErro] = useState("")
   const [mensagem, setMensagem] = useState("")
 
@@ -83,8 +85,8 @@ export default function FecharComandaModal({
               ascending: true,
             }),
 
-          supabase
-            .from("comanda_ajustes")
+          porGarcom ? supabase.rpc("ajustes_fechamento_garcom", { p_comanda_id: comanda.id })
+            : supabase.from("comanda_ajustes")
             .select("*")
             .eq("comanda_id", comanda.id)
             .order("criado_em", {
@@ -108,9 +110,13 @@ export default function FecharComandaModal({
         erroCarregamento
       )
 
-      setErro(
-        "Não foi possível carregar os dados da conta."
-      )
+      if (porGarcom) {
+        setItens([])
+        setAjustes([])
+      }
+      setErro(porGarcom && erroCarregamento?.code === "PGRST202"
+        ? "O fechamento pelo garçom precisa ser ativado no Supabase."
+        : "Não foi possível carregar os dados da conta.")
     } finally {
       setCarregando(false)
     }
@@ -257,11 +263,12 @@ export default function FecharComandaModal({
       return
     }
 
-    const confirmado = window.confirm(
-      `Confirma o fechamento da conta da ${nomeMesa} no valor de ${formatarMoeda(
-        totalFinal
-      )}?`
-    )
+    if (porGarcom && !formaPagamento) return
+
+    const valorConta = formatarMoeda(totalFinal)
+    const confirmado = window.confirm(porGarcom
+      ? `Confirma que recebeu ${valorConta} e deseja fechar a conta da ${nomeMesa}?`
+      : `Confirma o fechamento da conta da ${nomeMesa} no valor de ${valorConta}?`)
 
     if (!confirmado) return
 
@@ -269,10 +276,12 @@ export default function FecharComandaModal({
 
     try {
       // Banco fecha apenas esta comanda e libera a mesa somente se for a última.
-      const { error: erroFechamento } = await supabase.rpc(
-        "fechar_comanda_individual",
-        { p_comanda_id: comanda.id, p_quantidade_pessoas: quantidadePessoas }
-      )
+      const parametros = { p_comanda_id: comanda.id, p_quantidade_pessoas: quantidadePessoas }
+      const { error: erroFechamento } = porGarcom
+        ? await supabase.rpc("fechar_comanda_garcom", {
+          ...parametros, p_forma_pagamento: formaPagamento, p_total_conferido: Number(totalFinal.toFixed(2)),
+        })
+        : await supabase.rpc("fechar_comanda_individual", parametros)
       if (erroFechamento) throw erroFechamento
 
       if (aoFinalizar) {
@@ -284,9 +293,9 @@ export default function FecharComandaModal({
         erroFechamento
       )
 
-      setErro(
-        "Não foi possível fechar a conta."
-      )
+      setErro(porGarcom && erroFechamento?.message
+        ? erroFechamento.message
+        : "Não foi possível fechar a conta.")
     } finally {
       setFechandoConta(false)
     }
@@ -380,7 +389,11 @@ export default function FecharComandaModal({
             <main className="min-w-0 p-4 sm:p-6 lg:min-h-0 lg:overflow-y-auto">
               {erro && (
                 <div className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-                  {erro}
+                  <p role="alert">{erro}</p>
+                  {porGarcom && <button type="button" onClick={carregarDados}
+                    className="mt-2 min-h-11 rounded-lg border border-red-400/50 px-3 font-semibold">
+                    Atualizar conta
+                  </button>}
                 </div>
               )}
 
@@ -453,12 +466,12 @@ export default function FecharComandaModal({
                 </div>
               </section>
 
-              <section className="mt-7">
+              {(!porGarcom || ajustes.length > 0) && <section className="mt-7">
                 <h3 className="font-bold text-white">
                   Acréscimos e descontos
                 </h3>
 
-                <p className="mt-1 text-sm text-slate-400">
+                {!porGarcom && <><p className="mt-1 text-sm text-slate-400">
                   Inclua cobranças adicionais ou descontos
                   concedidos.
                 </p>
@@ -523,7 +536,7 @@ export default function FecharComandaModal({
                       ? "Salvando..."
                       : "Adicionar"}
                   </button>
-                </form>
+                </form></>}
 
                 {ajustes.length > 0 && (
                   <div className="mt-4 space-y-2">
@@ -570,7 +583,7 @@ export default function FecharComandaModal({
                             )}
                           </strong>
 
-                          <button
+                          {!porGarcom && <button
                             type="button"
                             onClick={() =>
                               removerAjuste(ajuste)
@@ -590,13 +603,13 @@ export default function FecharComandaModal({
                             ) : (
                               <Trash2 size={17} />
                             )}
-                          </button>
+                          </button>}
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
-              </section>
+              </section>}
             </main>
 
             <aside className="flex min-w-0 flex-col border-t border-slate-800 bg-slate-900 lg:min-h-0 lg:border-l lg:border-t-0">
@@ -703,16 +716,28 @@ export default function FecharComandaModal({
               </div>
 
               <div className="sticky bottom-0 z-10 border-t border-slate-700 bg-slate-950 p-4 shadow-[0_-8px_24px_rgba(0,0,0,0.25)] sm:p-5">
-                <InfinitePayPayment tipo="comanda" comandaId={comanda.id}
+                {porGarcom ? (
+                  <div className="mb-3 space-y-2">
+                    <label htmlFor="fechamento-meio" className="block text-sm font-semibold text-white">Pagamento recebido por</label>
+                    <select id="fechamento-meio" value={formaPagamento} onChange={e => setFormaPagamento(e.target.value)}
+                      disabled={fechandoConta} className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 text-white">
+                      <option value="">Selecione</option>
+                      <option value="pix">Pix</option>
+                      <option value="dinheiro">Dinheiro</option>
+                      <option value="debito">Débito</option>
+                      <option value="credito">Crédito</option>
+                    </select>
+                  </div>
+                ) : <InfinitePayPayment tipo="comanda" comandaId={comanda.id}
                   quantidadePessoas={quantidadePessoas}
                   onPendingChange={setAguardandoInfinitePay}
-                  onPaid={async()=>{if(aoFinalizar) await aoFinalizar()}} />
+                  onPaid={async()=>{if(aoFinalizar) await aoFinalizar()}} />}
                 <button
                   type="button"
                   onClick={fecharConta}
                   disabled={
                     fechandoConta || aguardandoInfinitePay ||
-                    itens.length === 0
+                    itens.length === 0 || (porGarcom && !formaPagamento)
                   }
                   className="min-h-12 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-bold text-white transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
                 >
