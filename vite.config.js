@@ -9,5 +9,5 @@ export default defineConfig({
       input: { app: "index.html", cardapio: "cardapio.html" },
     },
   },
-  base: "/santo-espetinho/",
+  base: "/",
 });
