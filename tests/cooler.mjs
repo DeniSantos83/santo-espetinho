@@ -13,7 +13,11 @@ await db.exec(`
   create table comandas(id uuid default gen_random_uuid(), status text);
   create table infinitepay_tentativas(comanda_id uuid, status text, link_url text, criado_em timestamptz);
   create table comanda_itens(produto_id uuid, comanda_id uuid, quantidade int, preco_unitario numeric,
-    subtotal numeric generated always as (quantidade * preco_unitario) stored);
+    subtotal numeric);
+  create function calcular() returns trigger language plpgsql as $$
+    begin new.subtotal := new.quantidade * new.preco_unitario; return new; end; $$;
+  create trigger trigger_calcular before insert or update of quantidade, preco_unitario
+    on comanda_itens for each row execute function calcular();
 `)
 await db.exec(readFileSync('supabase/migrations/202612150001_cooler.sql','utf8'))
 await db.exec(`

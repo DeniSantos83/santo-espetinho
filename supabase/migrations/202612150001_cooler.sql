@@ -54,6 +54,7 @@ begin
     end if;
     if new.cooler = old.cooler then
       new.preco_unitario := old.preco_unitario;
+      new.subtotal := old.preco_unitario;
       return new;
     end if;
     if new.comanda_id is distinct from old.comanda_id or
@@ -115,6 +116,8 @@ begin
   if tg_op='UPDATE' then
     new.preco_unitario := (old.cooler->>'preco')::numeric;
     if not completo then new.preco_unitario := least(new.preco_unitario,round(soma,2)); end if;
+    -- O gatilho de subtotal não dispara em UPDATE apenas de cooler.
+    new.subtotal := new.preco_unitario;
   end if;
   return new;
 end;
