@@ -66,6 +66,7 @@ export default function GerenciarComandaModal({
             preco,
             ativo,
             disponivel,
+            cooler_ids,
             estoque_disponivel,
             estoque_minimo,
             porcao_extra,
@@ -92,6 +93,7 @@ export default function GerenciarComandaModal({
           .select(`
             id,
             comanda_id,
+            cooler,
             produto_id,
             quantidade,
             preco_unitario,
@@ -162,9 +164,9 @@ export default function GerenciarComandaModal({
     setProcessando(`produto-${produto.id}`)
 
     try {
-      const itemExistente = itens.find(
+      const itemExistente = !produto.cooler_ids && itens.find(
         (item) =>
-          item.produto_id === produto.id &&
+          !item.cooler && item.produto_id === produto.id &&
           normalizarTexto(item.observacao) ===
             normalizarTexto(observacaoItem)
       )
@@ -199,7 +201,7 @@ export default function GerenciarComandaModal({
       return true
     } catch (erroAdicao) {
       console.error("Erro ao adicionar produto:", erroAdicao)
-      setErro(/estoque insuficiente/i.test(erroAdicao?.message || "") ? erroAdicao.message : "Não foi possível adicionar o produto.")
+      setErro(/estoque insuficiente|cooler/i.test(erroAdicao?.message || "") ? erroAdicao.message : "Não foi possível adicionar o produto.")
       return false
     } finally {
       setProcessando(null)
@@ -238,7 +240,9 @@ export default function GerenciarComandaModal({
 
   async function removerItem(item) {
     const confirmado = window.confirm(
-      `Deseja remover “${item.produtos?.nome ?? "este produto"}” da comanda?`
+      item.cooler
+        ? "Cancelar o lançamento e devolver as 10 bebidas ao estoque? Confirme apenas se todas estiverem fechadas e em condições de venda."
+        : `Deseja remover “${item.produtos?.nome ?? "este produto"}” da comanda?`
     )
 
     if (!confirmado) return
@@ -261,7 +265,7 @@ export default function GerenciarComandaModal({
       await atualizarComandaPai()
     } catch (erroRemocao) {
       console.error("Erro ao remover item:", erroRemocao)
-      setErro("Não foi possível remover o produto.")
+      setErro(erroRemocao.code === "P0001" ? erroRemocao.message : "Não foi possível remover o produto.")
     } finally {
       setProcessando(null)
     }
@@ -857,7 +861,7 @@ function ItemComanda({
         </button>
       </div>
 
-      {aoTransferir && (
+      {aoTransferir && !item.cooler && (
         <button type="button" onClick={aoTransferir} disabled={processando}
           className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-orange-500/40 text-sm font-semibold text-orange-300 disabled:opacity-50">
           <ArrowRightLeft size={15}/> Transferir para outra comanda
@@ -874,7 +878,7 @@ function ItemComanda({
           <button
             type="button"
             onClick={aoDiminuir}
-            disabled={processando}
+            disabled={processando || !!item.cooler}
             aria-label={`Diminuir quantidade de ${item.produtos?.nome ?? "item"}`} className="rounded-l-xl p-3 text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
           >
             <Minus size={16} />
@@ -887,7 +891,7 @@ function ItemComanda({
           <button
             type="button"
             onClick={aoAumentar}
-            disabled={processando}
+            disabled={processando || !!item.cooler}
             aria-label={`Aumentar quantidade de ${item.produtos?.nome ?? "item"}`} className="rounded-r-xl p-3 text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
           >
             <Plus size={16} />
@@ -968,7 +972,7 @@ function ModalObservacao({
           aoConfirmar(evento, detalhes || null, quantidade)
         }} className="space-y-3 p-5">
           <label className="block text-sm text-slate-300">Quantidade
-            <input type="number" min="1" max={produto.estoque_disponivel == null ? 99 : Math.min(99, Number(produto.estoque_disponivel))} required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
+            <input type="number" min="1" max={produto.cooler_ids ? 1 : produto.estoque_disponivel == null ? 99 : Math.min(99, Number(produto.estoque_disponivel))} required value={quantidade} onChange={e=>setQuantidade(Number(e.target.value))} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white"/>
           </label>
           {saboresBebida.length > 0 && <label className="block text-sm text-slate-300">Escolha a bebida
             <select required value={saborBebida} onChange={e=>setSaborBebida(e.target.value)} className="block w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white">

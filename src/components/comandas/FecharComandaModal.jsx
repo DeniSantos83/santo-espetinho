@@ -1,3 +1,4 @@
+import DevolucaoCooler from "./DevolucaoCooler"
 import { useEffect, useMemo, useState } from "react"
 import {
   CircleMinus,
@@ -70,6 +71,7 @@ export default function FecharComandaModal({
             .from("comanda_itens")
             .select(`
               id,
+              cooler,
               produto_id,
               quantidade,
               preco_unitario,
@@ -119,6 +121,28 @@ export default function FecharComandaModal({
         : "Não foi possível carregar os dados da conta.")
     } finally {
       setCarregando(false)
+    }
+  }
+
+  const [salvandoCooler, setSalvandoCooler] = useState(false)
+
+  async function salvarCooler(item, cooler) {
+    setSalvandoCooler(true)
+    setErro("")
+    try {
+      const { data, error } = await supabase.from("comanda_itens")
+        .update({ cooler })
+        .eq("id", item.id)
+        .eq("comanda_id", comanda.id)
+        .eq("cooler", JSON.stringify(item.cooler))
+        .select("cooler, preco_unitario, subtotal")
+        .single()
+      if (error) throw error
+      setItens(atuais => atuais.map(i => i.id === item.id ? { ...i, ...data } : i))
+    } catch (error) {
+      setErro(error.code === "P0001" ? error.message : "Devolução não salva. Reabra a conta e confira os valores.")
+    } finally {
+      setSalvandoCooler(false)
     }
   }
 
@@ -368,7 +392,7 @@ export default function FecharComandaModal({
           <button
             type="button"
             onClick={aoFechar}
-            disabled={fechandoConta}
+            disabled={fechandoConta || salvandoCooler}
             aria-label="Voltar sem fechar a conta" title="Voltar sem fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-700 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
           >
             <X size={24} />
@@ -441,6 +465,9 @@ export default function FecharComandaModal({
                               cada
                             </p>
 
+                            {item.cooler && <DevolucaoCooler cooler={item.cooler}
+                              bloqueado={fechandoConta || salvandoCooler || aguardandoInfinitePay}
+                              aoAlterar={cooler => salvarCooler(item, cooler)} />}
                             {item.observacao && (
                               <p className="mt-2 text-xs text-amber-300">
                                 {item.observacao}
@@ -720,7 +747,7 @@ export default function FecharComandaModal({
                   <div className="mb-3 space-y-2">
                     <label htmlFor="fechamento-meio" className="block text-sm font-semibold text-white">Pagamento recebido por</label>
                     <select id="fechamento-meio" value={formaPagamento} onChange={e => setFormaPagamento(e.target.value)}
-                      disabled={fechandoConta} className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 text-white">
+                      disabled={fechandoConta || salvandoCooler} className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 text-white">
                       <option value="">Selecione</option>
                       <option value="pix">Pix</option>
                       <option value="dinheiro">Dinheiro</option>
@@ -728,7 +755,7 @@ export default function FecharComandaModal({
                       <option value="credito">Crédito</option>
                     </select>
                   </div>
-                ) : <InfinitePayPayment tipo="comanda" comandaId={comanda.id}
+                ) : !salvandoCooler && <InfinitePayPayment tipo="comanda" comandaId={comanda.id}
                   quantidadePessoas={quantidadePessoas}
                   onPendingChange={setAguardandoInfinitePay}
                   onPaid={async()=>{if(aoFinalizar) await aoFinalizar()}} />}
@@ -736,7 +763,7 @@ export default function FecharComandaModal({
                   type="button"
                   onClick={fecharConta}
                   disabled={
-                    fechandoConta || aguardandoInfinitePay ||
+                    salvandoCooler || fechandoConta || aguardandoInfinitePay ||
                     itens.length === 0 || (porGarcom && !formaPagamento)
                   }
                   className="min-h-12 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-bold text-white transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
@@ -751,7 +778,7 @@ export default function FecharComandaModal({
                 <button
                   type="button"
                   onClick={aoFechar}
-                  disabled={fechandoConta}
+                  disabled={fechandoConta || salvandoCooler}
                   className="mt-2 min-h-11 w-full rounded-xl border border-slate-700 px-4 py-3 font-semibold text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
                 >
                   Voltar

@@ -111,6 +111,10 @@ export default function ProdutosPage() {
     setProdutoEditando(produto)
 
     setFormulario({
+      cooler: !!produto.cooler_ids,
+      cerveja: produto.cooler_ids?.[0],
+      agua: produto.cooler_ids?.[1],
+      refrigerante: produto.cooler_ids?.[2],
       nome: produto.nome ?? "",
       categoria_id: produto.categoria_id ?? "",
       setor_preparo: produto.setor_preparo ?? "nenhum",
@@ -146,6 +150,7 @@ export default function ProdutosPage() {
 
     setFormulario((anterior) => ({
       ...anterior,
+      ...(name === "cooler" && checked ? { controlar_estoque: false } : {}),
       [name]: type === "checkbox" ? checked : value,
     }))
   }
@@ -183,6 +188,11 @@ export default function ProdutosPage() {
       }
     }
 
+    const bebidas = [formulario.cerveja, formulario.agua, formulario.refrigerante]
+    if (formulario.cooler && (bebidas.some(id => !id) || new Set(bebidas).size !== 3)) {
+      setErro("Escolha três bebidas diferentes para o cooler.")
+      return
+    }
     const saldo = Number(formulario.estoque_disponivel)
     const minimo = Number(formulario.estoque_minimo)
     if (categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos|depósito)$/i.test(c.nome.trim())) && formulario.controlar_estoque && (formulario.estoque_disponivel === "" || !Number.isInteger(saldo) || saldo < 0 || saldo > 2147483647 || formulario.estoque_minimo === "" || !Number.isInteger(minimo) || minimo < 0 || minimo > 2147483647)) {
@@ -192,6 +202,7 @@ export default function ProdutosPage() {
     setSalvando(true)
 
     const dadosProduto = {
+      cooler_ids: formulario.cooler ? bebidas : null,
       nome,
       categoria_id: formulario.categoria_id,
       setor_preparo: formulario.setor_preparo,
@@ -562,6 +573,7 @@ export default function ProdutosPage() {
 
       {modalAberto && (
         <ModalProduto
+          produtos={produtos}
           formulario={formulario}
           categorias={categorias}
           produtoEditando={produtoEditando}
@@ -586,6 +598,7 @@ function CardResumo({ titulo, valor, destaque = "text-white" }) {
 }
 
 function ModalProduto({
+  produtos,
   formulario,
   categorias,
   produtoEditando,
@@ -735,8 +748,27 @@ function ModalProduto({
           <fieldset className="space-y-3 rounded-xl border border-slate-700 p-4">
             <legend className="px-2 font-semibold text-white">Personalização do pedido</legend>
             <div className="space-y-3 rounded-xl border border-slate-700 p-3">
-              {categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos|depósito)$/i.test(c.nome.trim())) && <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="controlar_estoque" checked={formulario.controlar_estoque} onChange={aoAtualizarCampo}/> Controlar estoque</label>}
-              {categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos|depósito)$/i.test(c.nome.trim())) && formulario.controlar_estoque && <><label className="block text-sm text-slate-300">Quantidade disponível<input className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" type="number" min="0" step="1" required name="estoque_disponivel" value={formulario.estoque_disponivel} onChange={aoAtualizarCampo}/></label><label className="block text-sm text-slate-300">Estoque mínimo<input className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" type="number" min="0" step="1" required name="estoque_minimo" value={formulario.estoque_minimo} onChange={aoAtualizarCampo}/></label></>}
+              <label className="flex gap-3 text-slate-200">
+                <input type="checkbox" name="cooler" checked={!!formulario.cooler} onChange={aoAtualizarCampo}/>
+                Cooler com devolução
+              </label>
+              {formulario.cooler && (
+                <div className="space-y-2 text-sm text-slate-300">
+                  <p>O preço do produto será o limite do cooler. Escolha bebidas com controle de estoque.</p>
+                  {[["cerveja", "6 cervejas"], ["agua", "2 águas"], ["refrigerante", "2 refrigerantes"]].map(([campo, titulo]) => (
+                    <label key={campo} className="block">{titulo}
+                      <select required name={campo} value={formulario[campo] || ""} onChange={aoAtualizarCampo}
+                        className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2">
+                        <option value="">Selecione a bebida</option>
+                        {produtos.filter(p => p.ativo && p.estoque_disponivel != null && p.id !== produtoEditando?.id)
+                          .map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              )}
+              {!formulario.cooler && categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos|depósito)$/i.test(c.nome.trim())) && <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="controlar_estoque" checked={formulario.controlar_estoque} onChange={aoAtualizarCampo}/> Controlar estoque</label>}
+              {!formulario.cooler && categorias.some(c => c.id === formulario.categoria_id && /^(bebidas|espetinhos|depósito)$/i.test(c.nome.trim())) && formulario.controlar_estoque && <><label className="block text-sm text-slate-300">Quantidade disponível<input className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" type="number" min="0" step="1" required name="estoque_disponivel" value={formulario.estoque_disponivel} onChange={aoAtualizarCampo}/></label><label className="block text-sm text-slate-300">Estoque mínimo<input className="block w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-white" type="number" min="0" step="1" required name="estoque_minimo" value={formulario.estoque_minimo} onChange={aoAtualizarCampo}/></label></>}
             </div>
             <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="porcao_extra" checked={formulario.porcao_extra} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Porção extra (vendida separadamente pelo preço cadastrado)</label>
             <label className="flex items-center gap-3 text-slate-200"><input type="checkbox" name="escolher_ponto" disabled={formulario.porcao_extra} checked={!formulario.porcao_extra && formulario.escolher_ponto} onChange={aoAtualizarCampo} className="h-5 w-5 accent-orange-600"/> Solicitar ponto da carne (somente carnes adequadas)</label>

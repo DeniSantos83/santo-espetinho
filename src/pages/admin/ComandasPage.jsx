@@ -1,3 +1,4 @@
+import { resumoCooler } from "../../lib/cooler"
 import { useEffect, useMemo, useState } from "react"
 import {
   Armchair,
@@ -2444,7 +2445,7 @@ function ModalPreConta({
 
         return `
           <tr>
-            <td>${item.quantidade}x ${nome}${observacao}</td>
+            <td>${item.quantidade}x ${nome}${resumoCooler(item.cooler).map(l => `<div class="obs">${escaparHtml(l)}</div>`).join("")}${observacao}</td>
             <td class="direita">${formatarMoeda(valor)}</td>
           </tr>
         `
@@ -2542,6 +2543,7 @@ function ModalPreConta({
               {nomeMesa}
               {comanda.cliente ? ` • ${comanda.cliente}` : ""}
             </p>
+                      {resumoCooler(item.cooler).map((linha, i) => <p className="text-xs" key={i}>{linha}</p>)}
           </div>
 
           <button

@@ -1,3 +1,4 @@
+import { resumoCooler } from "../../lib/cooler"
 import { useEffect, useMemo, useState } from "react"
 import {
   Armchair,
@@ -110,6 +111,7 @@ export default function ComandasPage() {
             produto_id,
             quantidade,
             preco_unitario,
+            cooler,
             subtotal,
             observacao,
             criado_em,
@@ -467,7 +469,7 @@ export default function ComandasPage() {
           comanda={comandaParaFechar}
           nomeMesa={nomeMesa(comandaParaFechar.mesa_id)}
           porGarcom
-          aoFechar={() => setComandaParaFechar(null)}
+          aoFechar={() => { setComandaParaFechar(null); carregarDados(false) }}
           aoFinalizar={async () => {
             setComandaParaFechar(null)
             setMensagem("Conta fechada e pagamento registrado.")
@@ -648,6 +650,7 @@ function ModalPreConta({ comanda, mesa, itens, aoFechar }) {
               <div key={item.id} className="flex justify-between gap-3 py-3">
                 <div>
                   <p>{item.quantidade}x {item.produtos?.nome || "Produto"}</p>
+                  {resumoCooler(item.cooler).map((linha, i) => <p className="text-xs" key={i}>{linha}</p>)}
                   {item.observacao && (
                     <p className="mt-1 text-xs text-slate-400">
                       {item.observacao}
