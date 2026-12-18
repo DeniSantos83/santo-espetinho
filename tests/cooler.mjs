@@ -1,5 +1,5 @@
 // Execute com Node e @electric-sql/pglite em um ambiente de teste.
-import { resumoCooler } from '../src/lib/cooler.js'
+import { resumoCooler, somenteCoolersDevolvidos } from '../src/lib/cooler.js'
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -62,5 +62,33 @@ await db.exec(lancar)
 await verificar(90,[4,8,8])
 await db.exec("update comandas set status='fechada'")
 await assert.rejects(devolver([[6,6],[2,2],[2,2]]),/aberta/)
+await db.exec(`
+  create schema auth;
+  create schema app_private;
+  create function auth.uid() returns uuid language sql as 'select gen_random_uuid()';
+  create function app_private.perfil_atual() returns text language sql as $$select 'admin'::text$$;
+  create table mesas(id uuid default gen_random_uuid(),status text,mesa_principal_id uuid,grupo_mesas_id uuid);
+  insert into mesas(status) values ('ocupada');
+  alter table comandas add column mesa_id uuid, add column fechada_em timestamptz;
+  update comandas set status='aberta', mesa_id=(select id from mesas);
+  create table pagamentos(comanda_id uuid);
+  create table comanda_ajustes(comanda_id uuid);
+`)
+await db.exec(readFileSync('supabase/migrations/202612150002_cancelamento_cooler.sql','utf8'))
+const cancelar = () => db.exec('select cancelar_comanda_individual(id) from comandas')
+await devolver([[5,5],[2,2],[2,2]])
+await assert.rejects(cancelar(), /consumo/)
+await devolver([[6,4],[2,0],[2,2]])
+const linhas = (await db.query('select * from comanda_itens')).rows
+assert.ok(somenteCoolersDevolvidos(linhas))
+assert.ok(!somenteCoolersDevolvidos([...linhas, { quantidade:1, subtotal:0 }]))
+await db.exec('insert into pagamentos select id from comandas')
+await assert.rejects(cancelar(), /pagamento/)
+await db.exec('delete from pagamentos')
+await cancelar()
+await verificar(0,[8,10,8])
+assert.equal((await db.query('select status from comandas')).rows[0].status,'cancelada')
+assert.equal((await db.query('select status from mesas')).rows[0].status,'livre')
+await assert.rejects(cancelar(), /aberta/)
 await db.close()
 console.log('Cooler OK')

@@ -1,4 +1,4 @@
-import { resumoCooler } from "../../lib/cooler"
+import { resumoCooler, somenteCoolersDevolvidos } from "../../lib/cooler"
 import { useEffect, useMemo, useState } from "react"
 import {
   Armchair,
@@ -376,15 +376,20 @@ export default function ComandasPage() {
 
     const itensDaComanda = obterItensDaComanda(comanda.id)
 
-    if (itensDaComanda.length > 0) {
+    if (itensDaComanda.length > 0 && !somenteCoolersDevolvidos(itensDaComanda)) {
       setErro(
         "Esta comanda possui produtos lançados. Remova os itens antes de cancelar."
       )
       return
     }
 
+    const aviso = itensDaComanda.map(item => {
+      const aptas = item.cooler.retornos.reduce((soma, [, qtd]) => soma + qtd, 0)
+      return `${item.produtos?.nome ?? "Cooler"} · ${aptas} de 10 bebidas já voltaram ao estoque.`
+    }).join("\n")
     const confirmado = window.confirm(
-      `Deseja cancelar a comanda da ${nomeDaMesa(comanda.mesa_id)}?`
+      `Deseja cancelar a comanda da ${nomeDaMesa(comanda.mesa_id)}?` +
+      (aviso ? `\n\n${aviso}\nO cancelamento mantém esse saldo. Para corrigir, volte ao fechamento e ajuste “Revenda”.` : "")
     )
 
     if (!confirmado) return
@@ -404,7 +409,7 @@ export default function ComandasPage() {
       await carregarDados()
     } catch (erroCancelamento) {
       console.error("Erro ao cancelar comanda:", erroCancelamento)
-      setErro("Não foi possível cancelar a comanda.")
+      setErro(erroCancelamento.code === "P0001" ? erroCancelamento.message : "Não foi possível cancelar a comanda.")
     }
   }
 
@@ -1209,6 +1214,7 @@ export default function ComandasPage() {
           obterComanda={obterComandaAbertaDaMesa}
           obterComandas={obterComandasAbertasDaMesa}
           obterTotal={obterTotalExibido}
+          temDevolucaoTotal={id => somenteCoolersDevolvidos(obterItensDaComanda(id))}
           calcularQuantidadeItens={calcularQuantidadeItens}
           aoAbrirComanda={abrirNovaComanda}
           aoGerenciar={abrirGerenciamento}
@@ -1352,6 +1358,7 @@ function PainelMesas({
   obterComanda,
   obterComandas,
   obterTotal,
+  temDevolucaoTotal,
   calcularQuantidadeItens,
   aoAbrirComanda,
   aoGerenciar,
@@ -1460,11 +1467,11 @@ function PainelMesas({
                       Responsável
                     </button>
                   </div>
-                  {comandaSemItens && (
+                  {(comandaSemItens || temDevolucaoTotal(c.id)) && (
                     <button type="button" onClick={() => aoCancelar(c)}
                       className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-500/30 px-2 text-sm font-semibold text-red-300 hover:bg-red-500/10">
                       <Ban size={16} />
-                      Cancelar comanda vazia
+                      {comandaSemItens ? "Cancelar comanda vazia" : "Cancelar comanda"}
                     </button>
                   )}
                 </div>
@@ -1481,6 +1488,7 @@ function PainelMesas({
             mesa={mesa}
             comanda={comanda}
             agora={agora}
+            devolucaoTotal={temDevolucaoTotal(comanda.id)}
             quantidadeItens={calcularQuantidadeItens(comanda.id)}
             total={obterTotal(comanda)}
             aoGerenciar={() => aoGerenciar(comanda)}
@@ -1692,6 +1700,7 @@ function MesaOcupadaCard({
   comanda,
   agora,
   quantidadeItens,
+  devolucaoTotal,
   total,
   aoGerenciar,
   aoFecharConta,
@@ -1820,14 +1829,14 @@ function MesaOcupadaCard({
           Trocar responsável
         </button>
 
-        {semItens && (
+        {(semItens || devolucaoTotal) && (
           <button
             type="button"
             onClick={aoCancelar}
             className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 px-3 py-2.5 text-sm font-semibold text-red-300 transition hover:bg-red-500/10"
           >
             <Ban size={16} />
-            Cancelar comanda vazia
+            {semItens ? "Cancelar comanda vazia" : "Cancelar comanda"}
           </button>
         )}
       </div>
