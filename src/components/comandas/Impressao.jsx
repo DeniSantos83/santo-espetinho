@@ -10,27 +10,69 @@ const estados = {
 
 export function CentralImpressao() {
   const [codigo, setCodigo] = useState("")
-  async function parear() {
-    if (!window.confirm("Conectar a central neste turno? O código anterior perderá a validade.")) return
-    const { data, error } = await supabase.rpc("parear_pos")
-    if (error) return window.alert(error.message)
-    setCodigo(data)
+  const [estado, setEstado] = useState(null)
+  const [ocupado, aguardar] = useState(false)
+  const [aviso, informar] = useState("")
+
+  async function executar(acao) {
+    const perguntas = {
+      convidar: "Gerar código para um computador de confiança? Quando autorizado, ele substituirá a central anterior e poderá receber e reimprimir pedidos até a revogação.",
+      revogar: "Desconectar a central e invalidar códigos pendentes? A impressão automática será interrompida.",
+      antiga: "Conectar a versão antiga por 16 horas? Isso revoga a autorização atual imediatamente.",
+    }
+    if (ocupado || (perguntas[acao] && !window.confirm(perguntas[acao]))) return
+    aguardar(true)
+    informar("")
+    setCodigo("")
+    try {
+      const antiga = acao === "antiga"
+      const { data, error } = antiga ? await supabase.rpc("parear_pos")
+        : await supabase.rpc("gerenciar_central_pos", { p_acao: acao })
+      if (error) throw error
+      setEstado(antiga ? null : data)
+      if (antiga || data.codigo) {
+        setCodigo(antiga ? data : data.codigo)
+        informar(antiga ? "Código da versão antiga • 16 horas" : "Central 2.0 • uso único em até 5 minutos")
+      } else if (acao === "revogar") informar("Acesso revogado.")
+    } catch (e) {
+      setEstado(null)
+      informar(e.code === "P0001" ? e.message : "Sem confirmação. Atualize o estado da central.")
+    } finally { aguardar(false) }
   }
-  return <details className="relative text-sm text-white">
+  return <details className="relative text-sm text-white" onToggle={e=>{
+    if (e.currentTarget.open) executar("status")
+    else setCodigo("")
+  }}>
     <summary className={botao + " cursor-pointer border border-slate-600"}>Impressoras</summary>
-    <div className="mt-2 max-w-xs space-y-3 rounded-xl bg-slate-800 p-4">
-      <a href={import.meta.env.BASE_URL + "downloads/Central-Windows.zip"} download
-        className={botao + " flex items-center justify-center bg-emerald-700 text-center hover:bg-emerald-600"}>
-        Baixar Central de Impressão
+    <div className="mt-2 max-w-sm space-y-3 rounded-xl bg-slate-800 p-4">
+      <a href={import.meta.env.BASE_URL + "downloads/Central-2-Windows.zip"} download
+        className={botao + " flex items-center justify-center bg-emerald-700 text-center"}>
+        Baixar Central de Impressão 2.0
       </a>
-      <p>Windows 64 bits · ZIP de 2,5 MB. Extraia os arquivos e abra Central-Espetaria.exe.</p>
-      <p>Após o teste da impressora, gere o código e cole no programa. Mantenha a janela aberta. O código vale por 16 horas. Não compartilhe.</p>
-      {codigo && <code className="block select-all break-all bg-slate-950 p-2">{codigo}</code>}
-      {codigo && <button type="button" className={botao+" bg-orange-600"} onClick={async()=>{
-        try { await navigator.clipboard.writeText(codigo); setCodigo("") }
-        catch { window.alert("Selecione e copie o código acima.") }
-      }}>Copiar e ocultar</button>}
-      <button type="button" onClick={parear} className={botao+" bg-slate-700"}>Gerar código</button>
+      <p>Windows 10/11 • 64 bits. Extraia o ZIP em uma pasta fixa, feche a central antiga e abra Central-Espetaria-2.exe. Teste e salve cada impressora.</p>
+      {estado && <p role="status" className="font-bold">
+        {estado.online ? "Conectada · " + (estado.setores.join(" e ") || "nenhum setor ativo")
+          : estado.autorizada ? "Autorizada, sem conexão" : "Nenhum computador autorizado"}
+      </p>}
+      <p>Na primeira vez, gere o código e cole no aplicativo. A autorização fica salva nesse usuário do Windows. Não compartilhe o código.</p>
+      <button type="button" disabled={ocupado} onClick={()=>executar("convidar")} className={botao+" bg-orange-600"}>Gerar código da Central 2.0</button>
+      {aviso && <p role="status" className="text-amber-200">{aviso}</p>}
+      {codigo && <button type="button" className={botao+" bg-slate-700"} onClick={async()=>{
+        try {
+          await navigator.clipboard.writeText(codigo)
+          setCodigo("")
+          informar("Código copiado. Cole na central e atualize o estado após conectar.")
+        } catch { window.prompt("Copie este código para o programa",codigo) }
+      }}>Copiar código</button>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={ocupado} onClick={()=>executar("status")} className={botao+" bg-slate-700"}>Atualizar estado</button>
+        <button type="button" disabled={ocupado} onClick={()=>executar("revogar")} className={botao+" bg-red-800"}>Revogar acesso</button>
+      </div>
+      <details>
+        <summary className="cursor-pointer py-2">Versão antiga (janela preta)</summary>
+        <a className="block py-3 underline" href={import.meta.env.BASE_URL+"downloads/Central-Windows.zip"} download>Baixar versão antiga</a>
+        <button type="button" disabled={ocupado} onClick={()=>executar("antiga")} className={botao+" bg-slate-700"}>Gerar código de 16 horas</button>
+      </details>
     </div>
   </details>
 }

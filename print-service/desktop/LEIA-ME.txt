@@ -1,0 +1,25 @@
+NOVA ESPETARIA BAR | Central de Impressão 2.0 • Windows 10/11 x64
+
+1. Extraia o ZIP em uma pasta permanente, por exemplo Documentos\Espetaria.
+   Feche a versão antiga com Ctrl+C. Não use as duas centrais ao mesmo tempo.
+2. Abra Central-Espetaria-2.exe. Selecione cada impressora do Windows,
+   clique em Testar e salvar e confira o setor no papel antes de confirmar.
+3. No site, abra Comandas e caixa > Impressoras > Gerar código da Central 2.0.
+   Cole o código no campo ao lado de Vincular computador e clique em Autorizar.
+   O código vale por 5 minutos e só funciona uma vez. A autorização substitui a
+   anterior e fica protegida no perfil do Windows até a revogação pelo site.
+4. Confira se aparecem dois setores ativos. Marque Iniciar com o Windows
+   para abrir automaticamente ao entrar neste usuário. Não mova o arquivo.
+   Minimizar ou fechar no X mantém o programa na bandeja. Para abrir novamente,
+   clique duas vezes no ícone ao lado do relógio. Para sair, clique em Encerrar.
+5. No celular use Enviar pedido. Enviado ao Windows confirma apenas a entrega
+   à fila. Verifique o papel e a fila antes de reimprimir. Cópias são marcadas.
+   O histórico inclui até 50 envios das últimas 24 horas. Só são permitidas
+   cópias de comandas abertas. Avise o setor em caso de redução ou cancelamento.
+6. Diagnosticar verifica o serviço, o modo offline, a fila e a rede em portas
+   TCP/IP padrão. Retomar a fila pode imprimir trabalhos acumulados.
+   Não há exclusão automática de trabalhos. Mantenha o notebook ligado,
+   conectado à internet e sem suspensão durante o atendimento.
+7. Para trocar de computador, desmarque a inicialização automática, encerre
+   a central e revogue o acesso no site. Repita o procedimento no novo PC.
+   Quem usa o perfil autorizado pode consultar e reimprimir pedidos.
