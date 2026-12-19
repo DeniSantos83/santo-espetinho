@@ -2366,7 +2366,7 @@ function ModalNovaComanda({
 }
 
 
-function ModalPreConta({
+export function ModalPreConta({
   comanda,
   nomeMesa,
   itens,
@@ -2552,7 +2552,6 @@ function ModalPreConta({
               {nomeMesa}
               {comanda.cliente ? ` • ${comanda.cliente}` : ""}
             </p>
-                      {resumoCooler(item.cooler).map((linha, i) => <p className="text-xs" key={i}>{linha}</p>)}
           </div>
 
           <button
@@ -2598,6 +2597,9 @@ function ModalPreConta({
                       </span>
                       <strong>{formatarMoeda(valor)}</strong>
                     </div>
+                    {resumoCooler(item.cooler).map((linha, i) => (
+                      <p className="ml-4 mt-1 text-xs text-slate-600" key={i}>{linha}</p>
+                    ))}
                     {item.observacao && (
                       <p className="ml-4 mt-1 text-xs text-slate-500">
                         {item.observacao}
