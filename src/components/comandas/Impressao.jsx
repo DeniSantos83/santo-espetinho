@@ -19,7 +19,12 @@ export function CentralImpressao() {
   return <details className="relative text-sm text-white">
     <summary className={botao + " cursor-pointer border border-slate-600"}>Impressoras</summary>
     <div className="mt-2 max-w-xs space-y-3 rounded-xl bg-slate-800 p-4">
-      <p>Abra a Central da Espetaria no Windows. Cole o código no programa e mantenha a janela aberta. Válido por 16 horas. Não compartilhe.</p>
+      <a href={import.meta.env.BASE_URL + "downloads/Central-Windows.zip"} download
+        className={botao + " flex items-center justify-center bg-emerald-700 text-center hover:bg-emerald-600"}>
+        Baixar Central de Impressão
+      </a>
+      <p>Windows 64 bits · ZIP de 2,5 MB. Extraia os arquivos e abra Central-Espetaria.exe.</p>
+      <p>Após o teste da impressora, gere o código e cole no programa. Mantenha a janela aberta. O código vale por 16 horas. Não compartilhe.</p>
       {codigo && <code className="block select-all break-all bg-slate-950 p-2">{codigo}</code>}
       {codigo && <button type="button" className={botao+" bg-orange-600"} onClick={async()=>{
         try { await navigator.clipboard.writeText(codigo); setCodigo("") }
