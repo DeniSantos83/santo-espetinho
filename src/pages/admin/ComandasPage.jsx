@@ -1,3 +1,4 @@
+import { CentralImpressao } from "../../components/comandas/Impressao"
 import { resumoCooler, somenteCoolersDevolvidos } from "../../lib/cooler"
 import { useEffect, useMemo, useState } from "react"
 import {
@@ -1063,6 +1064,7 @@ export default function ComandasPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <CentralImpressao />
           <button
             type="button"
             onClick={carregarDados}

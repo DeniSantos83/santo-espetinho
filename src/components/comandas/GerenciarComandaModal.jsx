@@ -1,3 +1,4 @@
+import { EnviarPedido } from "./Impressao"
 import { useEffect, useMemo, useState } from "react"
 import {
   ChevronDown,
@@ -687,6 +688,7 @@ export default function GerenciarComandaModal({
                 </strong>
               </div>
 
+              <EnviarPedido id={comanda.id} bloqueado={carregando || !!processando} />
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" disabled={!itens.length || !!processando} onClick={() => abrirPreviaImpressao("pedido")} className="rounded-xl border border-orange-500 p-3 text-sm font-bold text-orange-300 disabled:opacity-50"><Printer size={16} className="inline mr-1"/>Prévia dos pedidos</button>
                 <button type="button" disabled={!itens.length || !!processando} onClick={() => abrirPreviaImpressao("conta")} className="rounded-xl border border-slate-600 p-3 text-sm font-bold text-white disabled:opacity-50"><Printer size={16} className="inline mr-1"/>Prévia da conta</button>

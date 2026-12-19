@@ -1,0 +1,34 @@
+NOVA ESPETARIA BAR | Central de impressão USB para Windows 64 bits
+
+1. Ligue a impressora, coloque papel e confira o nome exato no Windows em
+   Configurações > Bluetooth e dispositivos > Impressoras e scanners.
+2. Abra Central-Espetaria.exe. Para churrasqueira, digite POS80 Printer
+   (ou CHURRASQUEIRA se você a renomeou). Confira o papel de teste e
+   responda S apenas se o texto estiver legível e no setor correto.
+   Para cozinha, pressione Enter sem digitar nada até instalar a segunda.
+3. Em https://espetariabar.com.br/ entre como gerente ou administrador.
+   Painel de mesas > Impressoras > Gerar código > Copiar e ocultar.
+   Cole no programa e pressione Enter. Aguarde "Conectada".
+   O código dá acesso aos pedidos de impressão. Mantenha-o em segredo.
+   Dura 16 h. Gerar outro desconecta a estação anterior.
+4. Deixe o notebook ligado, conectado, sem suspensão e com a central aberta.
+   No celular, lance os itens > Ver comanda > Enviar pedido. Confira o setor
+   de cada item e confirme. A preparação na tela da cozinha continua como
+   antes. O botão controla a impressão. Produtos sem setor não geram papel.
+   Na primeira utilização, confira se itens de comandas abertas já foram
+   preparados antes de confirmar. Se um setor aparecer desconectado, atualize.
+   Só marque entrega manual se você já avisou o setor por outro meio.
+5. Enviar pedido > Atualizar mostra o histórico. Enviado ao Windows significa
+   que o Windows aceitou o trabalho. Confira o papel e a fila do Windows.
+   Se falhar, confira cabos e papel. A gerência pode reimprimir no histórico.
+   Em caso de perda de confirmação, espere um minuto e confira a fila antes
+   de reimprimir. Pedidos na fila por mais de cinco minutos expiram.
+   Não feche a conta antes de conferir. Cancelamentos, transferências e
+   reduções após o envio devem ser comunicados diretamente aos setores.
+6. Ao encerrar, use Ctrl+C. Para mudar de notebook, feche a central antiga,
+   instale as impressoras no novo Windows e repita a configuração.
+   Para ativar a cozinha, reinicie a central com as duas impressoras instaladas
+   em filas distintas e informe os respectivos nomes. Teste ambas.
+
+Compatibilidade: Windows x64, fila USB com suporte a comandos ESC/POS RAW.
+Não requer Python. Se sair texto indecifrável, responda N e confira o modelo.
